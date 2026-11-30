@@ -1,3 +1,4 @@
+import { pendingLetter, acknowledgeLetter } from "./customer-letters.js";
 import { authenticatedAccount, handleAuth } from "./auth.js";
 import { handleUnlock } from "./unlocks.js";
 import { reconcileSubscription, stripeClient } from "./billing.js";
@@ -42,6 +43,12 @@ export async function handleExtension(request, env, pathname) {
 		} catch {
 			return json({ error: "Could not verify your subscription. Try again shortly." }, 503);
 		}
+	}
+	if (pathname === "/api/extension/letters" && request.method === "GET") return json({letter: await pendingLetter(env, account), username: account.username});
+	if (pathname === "/api/extension/letters/read" && request.method === "POST") {
+		const body = await request.json().catch(() => ({}));
+		const ok = typeof body.letterId === "string" && await acknowledgeLetter(env, account, body.letterId);
+		return json(ok ? {ok: true} : {error: "Letter not found."}, ok ? 200 : 404);
 	}
 	const plus = account.subscription_status === "active" && Number(account.subscription_period_end) > Date.now();
 	if (pathname === "/api/extension/status" && request.method === "GET") {

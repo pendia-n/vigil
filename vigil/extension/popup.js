@@ -2,6 +2,7 @@ const api = globalThis.browser || globalThis.chrome;
 const $ = selector => document.querySelector(selector);
 let selectedSites = new Set();
 let knownSites = new Set();
+let letterChecked = false;
 let currentState = { domains: [], session: null, stats: { pauses: 0, overrides: 0 } };
 
 function showMessage(text) {
@@ -104,6 +105,7 @@ async function refresh() {
 		currentState = await send("get-state");
 		if (currentState.addError) showMessage(currentState.addError);
 		render();
+		if (currentState.online && !letterChecked) { letterChecked = true; showCustomerLetter(); }
 	} catch (error) {
 		showMessage(error.message || "Vigil could not load your local settings.");
 	}
@@ -188,6 +190,7 @@ $("#login-form").addEventListener("submit", async event => {
 		currentState = await send("login", { username: $("#username").value.trim(), password: $("#password").value });
 		$("#password").value = "";
 		render();
+		if (!letterChecked) { letterChecked = true; showCustomerLetter(); }
 		showMessage(currentState.connectionError || "Connected.");
 	} catch (error) { showMessage(error.message); }
 	finally { $("#password").value = ""; $("#login").disabled = false; }
@@ -211,3 +214,41 @@ setInterval(() => {
 	if (currentState.session && currentState.sessions?.length >= (currentState.plan === "plus" ? 5 : 1)) $("#timer").textContent = formatTime((currentState.session.endsAt - Date.now()) / 1000);
 	if (currentState.sessions?.some(session => session.endsAt <= Date.now())) refresh();
 }, 1000);
+
+
+async function showCustomerLetter() {
+	try {
+		const result = await send("get-letter");
+		if (!result.letter || !globalThis.VigilLetter) return;
+		const marker = "letterSeen:" + result.letter.id;
+		const seen = (await api.storage.local.get(marker))[marker];
+		if (seen) { await send("read-letter", {letterId: result.letter.id}); return; }
+		const container = $("#customer-letter");
+		const previousFocus = document.activeElement;
+		const popup = $("main.popup");
+		popup.inert = true;
+		container.hidden = false;
+		const dispose = globalThis.VigilLetter.mountLetter(container, {
+			username: result.username, month: result.letter.month, closeLabel: "Back to my focus",
+			onClose: closeLetter
+		});
+		function closeLetter() {
+			dispose(); container.hidden = true; popup.inert = false;
+			container.removeEventListener("keydown", keydown);
+			previousFocus?.focus();
+		}
+		function keydown(event) {
+			if (event.key === "Escape") closeLetter();
+			if (event.key === "Tab") {
+				const buttons = [...container.querySelectorAll("button")].filter(button => !button.hidden);
+				const index = buttons.indexOf(document.activeElement);
+				event.preventDefault();
+				buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
+			}
+		}
+		container.addEventListener("keydown", keydown);
+		container.focus();
+		await api.storage.local.set({[marker]: true});
+		await send("read-letter", {letterId: result.letter.id});
+	} catch { /* A thank-you note never interrupts access to focus controls. */ }
+}

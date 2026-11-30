@@ -337,6 +337,17 @@ async function handleMessage(message, sender) {
 		return { audio: btoa(binary), title: decodeURIComponent(response.headers.get("x-vigil-track") || "Vigil music"), plan: response.headers.get("x-vigil-plan") };
 	}
 	switch (message && message.type) {
+		case "get-letter": {
+			if (!popup) throw new Error("Open Vigil to read your letter.");
+			await requireOnline();
+			const response = await serviceRequest("/api/extension/letters");
+			return response.json();
+		}
+		case "read-letter": {
+			if (!popup) throw new Error("Open Vigil to read your letter.");
+			const response = await serviceRequest("/api/extension/letters/read", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({letterId: message.letterId})});
+			return response.json();
+		}
 		case "get-state":
 			await refreshOnline();
 			return getState(message.target);

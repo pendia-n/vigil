@@ -1,3 +1,4 @@
+import { recordPaidMonth } from "./customer-letters.js";
 import { unlockEvent } from "./unlocks.js";
 import Stripe from "stripe";
 import { authenticatedAccount } from "./auth.js";
@@ -88,7 +89,7 @@ export async function handleBilling(request, env, pathname) {
 					quantity: 1
 				}],
 				subscription_data: { metadata: { vigil_account_id: account.id } },
-				success_url: `${origin}/account?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+				success_url: `${origin}/thanks?session_id={CHECKOUT_SESSION_ID}`,
 				cancel_url: `${origin}/account?checkout=cancelled`,
 				integration_identifier: integrationLabel()
 			});
@@ -216,6 +217,7 @@ async function applyEvent(event, env, stripe) {
 				.bind(Date.now(), account.id).run();
 		}
 		await reconcileSubscription(env, { ...account, stripe_subscription_id: id }, stripe);
+		if (event.type === "invoice.paid") await recordPaidMonth(env, stripe, account, id, object);
 		return;
 	}
 

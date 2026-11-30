@@ -109,7 +109,7 @@ export async function handleUnlock(request, env, account, stripe) {
   payment_intent_data: { metadata: { purchase_type: "domain_unlock", unlock_order_id: order.id } },
   line_items: [{price_data: {currency: "usd", unit_amount: order.amount, product_data: {name: "Vigil unlock — " + domain, description: "Release this site from all current sessions in this browser. Other sites remain blocked."}}, quantity: 1}],
   custom_text: {submit: {message: "One-time payment. No self-service refunds for delivered unlocks. Statutory rights apply. This does not purchase Plus."}},
-  success_url: url.origin + "/unlock-result.html", cancel_url: url.origin + "/unlock-result.html?canceled=1"
+  success_url: url.origin + "/thanks?session_id={CHECKOUT_SESSION_ID}", cancel_url: url.origin + "/unlock-result.html?canceled=1"
  }, {idempotencyKey: "unlock-" + order.id + "-" + order.amount + "-" + order.generation});
  await env.DB.prepare("UPDATE unlock_orders SET checkout_id = ?, checkout_url = ? WHERE id = ? AND status = 'pending'").bind(session.id, session.url, order.id).run();
  return json({url: session.url, orderId: order.id});

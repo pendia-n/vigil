@@ -1,3 +1,4 @@
+import { buildSync } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -41,6 +42,10 @@ const variants = [
 for (const variant of variants) {
   const stage = mkdtempSync(join(tmpdir(), 'vigil-extension-'))
   for (const file of appFiles) cpSync(join(source, file), join(stage, file))
+  buildSync({ entryPoints: [join(source, 'letter-entry.js')], bundle: true, format: 'iife', target: 'es2022', outfile: join(stage, 'letter.bundle.js'), legalComments: 'eof' })
+  cpSync(join(root, 'shared', 'quill-letter.css'), join(stage, 'letter.css'))
+  cpSync(join(root, 'shared', 'fonts'), join(stage, 'fonts'), { recursive: true })
+  cpSync(join(root, 'node_modules', 'three', 'LICENSE'), join(stage, 'THREE-LICENSE.txt'))
   cpSync(join(source, 'icons'), join(stage, 'icons'), { recursive: true })
   const manifest = {
     ...baseManifest,
@@ -54,3 +59,13 @@ for (const variant of variants) {
 }
 
 console.log('Packaged Chromium and Firefox extension downloads.')
+
+// Reviewer source contains only build inputs. No Worker configuration, accounts, or local secrets.
+const reviewSource = mkdtempSync(join(tmpdir(), 'vigil-review-source-'))
+for (const file of ['package.json', 'pnpm-lock.yaml']) cpSync(join(root, file), join(reviewSource, file))
+for (const directory of ['extension', 'shared', 'scripts']) cpSync(join(root, directory), join(reviewSource, directory), {recursive: true})
+writeFileSync(join(reviewSource, 'BUILD.txt'), 'Install Node.js 24 and pnpm 12. Run pnpm install --frozen-lockfile, then node scripts/package-extensions.mjs. The Chrome/Brave and Firefox ZIPs are written to public/downloads. The letter bundle uses esbuild with the locally installed Three.js package. The font is packaged locally under the included OFL license.\n')
+const sourceArchive = join(downloads, 'vigil-extension-source.zip')
+rmSync(sourceArchive, {force: true})
+execFileSync('zip', ['-q', '-r', sourceArchive, '.'], {cwd: reviewSource})
+rmSync(reviewSource, {recursive: true, force: true})

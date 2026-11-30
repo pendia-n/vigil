@@ -59,3 +59,14 @@ input:focus, select:focus { border-color: #c75bb6; box-shadow: 0 0 0 3px #c75bb6
 #session-site-options label { display: flex; align-items: center; gap: 8px; padding: 5px; }
 #session-site-options input { width: auto; min-height: 0; }
 button:disabled { cursor: not-allowed; opacity: .5; }
+
+#customer-letter{position:fixed;inset:0;z-index:10;overflow:auto;padding:12px 12px 24px;background:radial-gradient(ellipse at top,#4e304b,#16131e 65%)}
+#customer-letter .letter-heading{padding:12px 4px 18px}
+#customer-letter .letter-heading h1{font-size:27px}
+#customer-letter .letter-paper{padding:21px 21px 30px}
+#customer-letter .letter-writing{font-size:22px;line-height:1.32}
+#customer-letter .letter-letterhead{font-size:8px}
+#customer-letter .letter-actions{position:sticky;bottom:-24px;background:linear-gradient(transparent,#16131e 20%);padding:25px 0 10px;gap:8px;z-index:3}
+#customer-letter .letter-actions button{padding:9px 14px;font-size:11px}
+
+#customer-letter:focus{outline:none}

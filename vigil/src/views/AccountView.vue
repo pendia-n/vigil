@@ -1,7 +1,9 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, defineAsyncComponent } from 'vue'
+const ThankYouLetter = defineAsyncComponent(() => import('../components/ThankYouLetter.vue'))
 import { RouterLink } from 'vue-router'
 
+const legacyThanks = ref(false)
 const mode = ref('login')
 const account = ref(null)
 const recoveryCode = ref('')
@@ -144,6 +146,7 @@ async function refreshBilling() {
       if (result.confirmed) {
         history.replaceState(null, '', location.pathname)
         message.value = 'Payment confirmed. Your Plus access is ready.'
+        legacyThanks.value = true
       }
     } catch (cause) { error.value = cause.message }
   }
@@ -159,6 +162,7 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
 
 <template>
   <main class="account-page">
+    <div v-if="legacyThanks && account" class="legacy-thanks"><ThankYouLetter :username="account.username" kind="subscription" close-label="Go to my account" @close="legacyThanks = false" /></div>
     <header class="account-header">
       <RouterLink class="account-brand" to="/"><img src="/vigil.svg" alt="" width="34" height="34" /> VIGIL</RouterLink>
       <RouterLink class="back-link" to="/">Back to Vigil</RouterLink>
@@ -229,6 +233,8 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
 </template>
 
 <style scoped>
+.legacy-thanks{position:fixed;inset:0;z-index:20;overflow:auto;padding:30px 20px;background:#16131ef5}
+
 .upgrade-feedback{display:grid;gap:10px;margin:20px 0;padding:18px;border:1px solid #383340;border-radius:14px}
 .upgrade-feedback h2{font-size:20px;margin:0 0 6px}
 .upgrade-feedback textarea{box-sizing:border-box;width:100%;resize:vertical;border:1px solid #49404e;border-radius:9px;padding:12px;background:#111118;color:#f3eff7;font:inherit}

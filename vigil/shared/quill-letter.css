@@ -1,0 +1,29 @@
+@font-face{font-family:Vigil Hand;src:url('./fonts/caveat.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+.vigil-letter{--letter-ink:#352d3e;--letter-paper:#fff6e8;box-sizing:border-box;width:min(100%,760px);margin:0 auto;color:#f7e8f1;font-family:Georgia,'Times New Roman',serif}
+.vigil-letter *{box-sizing:border-box}
+.letter-heading{text-align:center;padding:18px 10px 28px}
+.letter-status{margin:0 0 12px;font:500 11px/1.5 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#d7abc9}
+.letter-heading h1{margin:0;font:400 clamp(28px,5vw,44px)/1.15 Georgia,serif;letter-spacing:-.035em;color:#fff5ed}
+.letter-paper{position:relative;isolation:isolate;overflow:hidden;padding:32px 52px 44px;border-radius:3px 3px 18px 3px;color:var(--letter-ink);background:radial-gradient(ellipse at 95% 0,#e9cfc750,transparent 50%),repeating-linear-gradient(0deg,#65452b03 0px,#65452b03 1px,transparent 1px,transparent 4px),var(--letter-paper);box-shadow:0 30px 100px #0005,0 2px 4px #0002;animation:letter-arrive .75s cubic-bezier(.2,.7,.2,1) both;transform-origin:top center}
+.letter-letterhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #bca17f55;padding-bottom:18px;margin-bottom:22px;font:500 10px/1.5 system-ui;letter-spacing:.08em;color:#8a6b73}
+.letter-letterhead span:first-child{font-weight:700;letter-spacing:.22em}
+.letter-writing{font:400 clamp(22px,3.6vw,29px)/1.4 'Vigil Hand','Snell Roundhand',cursive;color:var(--letter-ink)}
+.letter-writing p{margin:0 0 17px;white-space:pre-wrap}
+.letter-greeting{font-size:1.18em}
+.letter-word{display:inline-block;white-space:pre}
+.letter-greeting .letter-word{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.letter-character{opacity:0;transition:opacity .1s}
+.letter-character.is-written{opacity:1}
+.letter-writing .letter-signature{margin-bottom:0;padding-top:4px}
+.letter-quill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.letter-seal{position:absolute;bottom:33px;right:38px;display:grid;place-items:center;width:42px;height:42px;border:2px solid #d09fb5;border-radius:50%;background:#94516f;box-shadow:0 3px 5px #5a203a33,inset 0 0 0 3px #a55f7e;color:#f0c5d6;font:italic 25px Georgia,serif;opacity:0;transform:scale(1.3) rotate(-15deg);transition:opacity .4s,transform .4s}
+.letter-finished .letter-seal{opacity:1;transform:scale(1) rotate(-15deg)}
+.letter-actions{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap;padding:26px 0 8px}
+.letter-actions button{font:500 13px/1.4 system-ui;cursor:pointer;min-height:42px;border-radius:24px;padding:10px 24px}
+.letter-skip{color:#e7cddd;border:1px solid #a07d9755;background:transparent}
+.letter-close{color:#2f2031;border:1px solid #f3d2e6;background:#f3d2e6}
+.letter-actions button:focus-visible{outline:3px solid #e4ba6a;outline-offset:4px}
+.letter-accessible{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:pre-wrap}
+@keyframes letter-arrive{from{opacity:0;transform:translateY(20px) rotateX(7deg)}to{opacity:1;transform:translateY(0) rotateX(0)}}
+@media(max-width:520px){.letter-paper{padding:24px 25px 34px}.letter-letterhead{font-size:9px;margin-bottom:18px}.letter-writing{font-size:23px;line-height:1.35}.letter-seal{right:22px;bottom:24px;width:34px;height:34px;font-size:21px}.letter-actions{gap:12px;padding-top:20px}}
+@media(prefers-reduced-motion:reduce){.letter-paper{animation:none}.letter-character,.letter-seal{transition:none}}

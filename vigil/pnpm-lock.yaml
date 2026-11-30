@@ -11,6 +11,9 @@ importers:
       stripe:
         specifier: 23.0.0
         version: 23.0.0
+      three:
+        specifier: ^0.187.0
+        version: 0.187.0
       vue:
         specifier: ^3.5.42
         version: 3.5.45
@@ -24,6 +27,9 @@ importers:
       '@vitejs/plugin-vue':
         specifier: ^6.0.8
         version: 6.0.11(vite@8.3.8(esbuild@0.28.2))(vue@3.5.45)
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       vite:
         specifier: ^8.2.2
         version: 8.3.8(esbuild@0.28.2)
@@ -1218,6 +1224,9 @@ packages:
   supports-color@10.2.2:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
+
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -2514,6 +2523,8 @@ snapshots:
   stripe@23.0.0: {}
 
   supports-color@10.2.2: {}
+
+  three@0.187.0: {}
 
   tinyglobby@0.2.17:
     dependencies:

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vigil focus controls</title>
     <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="letter.css" />
   </head>
   <body>
     <main class="popup">
@@ -72,6 +73,8 @@
       </footer>
       <p id="message" class="message" role="status" aria-live="polite"></p>
     </main>
+    <section id="customer-letter" role="dialog" aria-modal="true" aria-label="A letter from Vigil" hidden tabindex="-1"></section>
+    <script src="letter.bundle.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -6,6 +6,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/thanks', name: 'thanks', component: () => import('../views/ThanksView.vue') },
     { path: '/account', name: 'account', component: AccountView },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
