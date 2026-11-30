@@ -12,6 +12,9 @@ const resetCode = ref('')
 const message = ref('')
 const error = ref('')
 const busy = ref(false)
+const showUpgradeFeedback = ref(false)
+const upgradeReason = ref('')
+const requestedFeature = ref('')
 async function api(path, data) {
   const response = await fetch(path, {
     method: data ? 'POST' : 'GET',
@@ -91,7 +94,7 @@ async function beginCheckout() {
   error.value = ''
   busy.value = true
   try {
-    const result = await api('/api/billing/checkout', {})
+    const result = await api('/api/billing/checkout', { upgradeReason: upgradeReason.value, requestedFeature: requestedFeature.value })
     location.assign(result.url)
   } catch (cause) {
     error.value = cause.message
@@ -179,8 +182,18 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
         <div class="plan-row"><span>Current plan</span><strong>{{ account.plan === 'plus' ? 'Vigil Plus · $4.99/month' : 'Free' }}</strong></div>
         <p class="intro">Sign in with this username and password inside the updated Vigil extension. Internet access is required. Free includes five active sites, one session at a time, and Vigil Mode music. Plus adds up to five concurrent sessions, more sites within browser limits, and random playback from all three tracks.</p>
         <p class="hint">If renewal fails, Plus ends. Vigil keeps your five most-triggered sites from the last 30 days active and saves the rest as inactive.</p>
-        <button v-if="account.plan !== 'plus'" class="action-button" type="button" :disabled="busy" @click="beginCheckout">Subscribe to Plus — $4.99/month</button>
+        <button v-if="account.plan !== 'plus'" class="action-button" type="button" :disabled="busy" @click="showUpgradeFeedback = true">Subscribe to Plus — $4.99/month</button>
         <button v-else class="action-button" type="button" :disabled="busy" @click="openPortal">Manage subscription</button>
+        <form v-if="account.plan !== 'plus' && showUpgradeFeedback" class="upgrade-feedback" @submit.prevent="beginCheckout">
+          <h2>Before you upgrade</h2>
+          <label for="upgrade-reason">Why are you choosing Vigil Plus?</label>
+          <textarea id="upgrade-reason" v-model="upgradeReason" maxlength="2000" rows="3" required :disabled="busy" placeholder="What made you decide to upgrade?" />
+          <label for="requested-feature">What feature would you like us to add? <span class="hint">Optional</span></label>
+          <textarea id="requested-feature" v-model="requestedFeature" maxlength="2000" rows="3" :disabled="busy" placeholder="Tell us what would make Vigil more useful." />
+          <p class="hint">We save your answers with your account before opening Stripe Checkout.</p>
+          <button class="action-button" type="submit" :disabled="busy">{{ busy ? 'Opening checkout…' : 'Continue to payment — $4.99/month' }}</button>
+          <button class="text-button" type="button" :disabled="busy" @click="showUpgradeFeedback = false">Back</button>
+        </form>
         <button v-if="account.plan === 'plus' || account.refundPending" class="text-button" type="button" :disabled="busy" @click="requestRefund">{{ account.refundPending ? 'Retry 30% refund and cancellation' : 'Request 30% refund and cancel' }}</button>
         <details class="password-section">
           <summary>Change password</summary>
@@ -216,6 +229,11 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
 </template>
 
 <style scoped>
+.upgrade-feedback{display:grid;gap:10px;margin:20px 0;padding:18px;border:1px solid #383340;border-radius:14px}
+.upgrade-feedback h2{font-size:20px;margin:0 0 6px}
+.upgrade-feedback textarea{box-sizing:border-box;width:100%;resize:vertical;border:1px solid #49404e;border-radius:9px;padding:12px;background:#111118;color:#f3eff7;font:inherit}
+.upgrade-feedback textarea:focus{outline:2px solid #d8a5cf;outline-offset:2px}
+
 .account-page{min-height:100vh;padding:26px;background:radial-gradient(ellipse at 75% 10%,#76285d42,transparent 35%),#111118;color:#f3eff7;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 .account-header{max-width:1050px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
 .account-brand{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;font-weight:850;letter-spacing:.12em}

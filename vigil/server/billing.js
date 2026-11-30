@@ -63,7 +63,16 @@ export async function handleBilling(request, env, pathname) {
 		if (account.subscription_status === "active" && Number(account.subscription_period_end || 0) > Date.now()) {
 			return json({ error: "Your Plus subscription is already active." }, 409);
 		}
+		const feedback = await request.json().catch(() => null);
+		const upgradeReason = typeof feedback?.upgradeReason === "string" ? feedback.upgradeReason.trim() : "";
+		const requestedFeature = typeof feedback?.requestedFeature === "string" ? feedback.requestedFeature.trim() : "";
+		if (!upgradeReason || upgradeReason.length > 2000 || requestedFeature.length > 2000) {
+			return json({ error: "Tell us why you are upgrading. Each response can contain up to 2,000 characters." }, 400);
+		}
 		try {
+			const feedbackId = crypto.randomUUID();
+			await env.DB.prepare("INSERT INTO subscription_feedback (id, account_id, upgrade_reason, requested_feature, created_at) VALUES (?, ?, ?, ?, ?)")
+				.bind(feedbackId, account.id, upgradeReason, requestedFeature, Date.now()).run();
 			const customerId = await getOrCreateCustomer(stripe, env, account);
 			const session = await stripe.checkout.sessions.create({
 				mode: "subscription",
@@ -83,6 +92,7 @@ export async function handleBilling(request, env, pathname) {
 				cancel_url: `${origin}/account?checkout=cancelled`,
 				integration_identifier: integrationLabel()
 			});
+			await env.DB.prepare("UPDATE subscription_feedback SET stripe_checkout_id = ? WHERE id = ?").bind(session.id, feedbackId).run();
 			return json({ url: session.url });
 		} catch (error) {
 			console.error("Vigil Checkout creation failed", { type: error?.type, code: error?.code, param: error?.param, requestId: error?.requestId });

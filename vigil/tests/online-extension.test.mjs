@@ -285,3 +285,27 @@ test("A paid release removes only its domain from existing sessions and future s
  h.local.values.unlockReleases = releases;
  await h.run('syncBlockingRules()'); assert.equal(h.rules().length, 2);
 });
+
+test("Subscription feedback is validated and saved before Stripe checkout opens", async () => {
+ const fixture = serviceFixture();
+ fixture.state.account.stripe_customer_id = "cus_feedback";
+ const request = body => new Request("https://vigil.test/api/billing/checkout", {method: "POST", headers: fixture.request("status").headers, body: JSON.stringify(body)});
+ assert.equal((await handleBilling(request({upgradeReason: " "}), fixture.env, "/api/billing/checkout")).status, 400);
+ assert.equal((await handleBilling(request({upgradeReason: "a".repeat(2001)}), fixture.env, "/api/billing/checkout")).status, 400);
+ assert.equal(fixture.state.updates.length, 0);
+ const originalFetch = globalThis.fetch;
+ globalThis.fetch = async () => {
+  const saved = fixture.state.updates.find(update => update.sql.startsWith("INSERT INTO subscription_feedback"));
+  assert.ok(saved, "Feedback must be saved before calling Stripe");
+  assert.equal(saved.bindings[1], "account-test");
+  assert.equal(saved.bindings[2], "More concurrent sessions");
+  assert.equal(saved.bindings[3], "Schedules");
+  return Response.json({id: "cs_feedback", url: "https://checkout.stripe.com/test-feedback"});
+ };
+ try {
+  const result = await handleBilling(request({upgradeReason: " More concurrent sessions ", requestedFeature: " Schedules "}), fixture.env, "/api/billing/checkout");
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).url, "https://checkout.stripe.com/test-feedback");
+  assert.ok(fixture.state.updates.some(update => update.sql.startsWith("UPDATE subscription_feedback") && update.bindings[0] === "cs_feedback"));
+ } finally { globalThis.fetch = originalFetch; }
+});

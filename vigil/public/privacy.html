@@ -10,6 +10,7 @@
 <h2>Account and billing</h2>
 <p>Your username and password are sent over HTTPS to the Vigil service. The service stores a salted password hash, a recovery-code hash, session records, and subscription status in Cloudflare D1. The extension stores its sign-in token locally. Password changes and recovery revoke existing sessions.</p>
 <p>Stripe hosts payment checkout and billing management. Vigil stores Stripe customer and subscription identifiers and subscription events. Payment card details are handled by Stripe.</p>
+<p>Before subscription checkout, we collect your reason for upgrading and any optional feature request. These answers are saved with your account in Cloudflare D1 even if you do not complete payment. They help us understand why people upgrade and improve Vigil.</p>
 <h2>Sites and focus sessions</h2>
 <p>Your selected sites, focus goal, and per-site trigger counts stay in your browser. The extension uses browser request rules to pause selected sites during focus sessions. For paid unlock offers, Vigil sends the intercepted blocked domain, identifiers for the browser installation and visit, and matching session identifiers and deadlines to the service. These records determine visit counts, checkout prices, and which sessions a payment releases. Written focus goals and page contents are not sent. The 30-day local trigger counts decide which five sites remain active after a downgrade. Other sites stay saved as inactive.</p>
 <h2>Music and connections</h2>
