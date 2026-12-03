@@ -29,6 +29,8 @@ function fixture() {
   checkout: {sessions: {
    async create(body, options) {
     const id = 'cs_' + (++checkouts);
+    assert.deepEqual(body.allowed_payment_method_types, ['card']);
+    assert.equal(body.payment_method_types, undefined);
     const session = {...body, id, status: 'open', payment_status: 'unpaid', amount_total: body.line_items[0].price_data.unit_amount, currency: 'usd', payment_intent: 'pi_test', url:'https://checkout.stripe.com/' + id};
     checkoutMap.set(id, session);
     return session;

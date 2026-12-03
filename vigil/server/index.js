@@ -34,7 +34,10 @@ export default {
 				response = await handleStripeWebhook(request, env);
 			} else if (url.pathname.startsWith("/api/extension/")) {
 				try { response = await handleExtension(request, env, url.pathname); }
-				catch { response = Response.json({ error: "Vigil could not verify your account. Try again shortly." }, { status: 503 }); }
+				catch (error) {
+                    console.error("Extension service failed", { path: url.pathname, type: error?.type, code: error?.code, param: error?.param });
+                    response = Response.json({ error: url.pathname.endsWith("/checkout") ? "Checkout could not open. Please try again shortly." : "Vigil could not verify your account. Try again shortly." }, { status: 503 });
+                }
 			} else if (url.pathname.startsWith("/api/auth/")) {
 				response = await handleAuth(request, env, url.pathname);
 			} else if (url.pathname.startsWith("/api/billing/")) {

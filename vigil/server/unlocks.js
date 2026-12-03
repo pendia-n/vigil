@@ -103,7 +103,7 @@ export async function handleUnlock(request, env, account, stripe) {
   order = await env.DB.prepare("SELECT * FROM unlock_orders WHERE id = ?").bind(order.id).first();
  }
  const session = await stripe.checkout.sessions.create({
-  mode: "payment", payment_method_types: ["card"], client_reference_id: account.id,
+  mode: "payment", allowed_payment_method_types: ["card"], client_reference_id: account.id,
   ...(account.stripe_customer_id ? {customer: account.stripe_customer_id} : {}),
   metadata: { purchase_type: "domain_unlock", unlock_order_id: order.id },
   payment_intent_data: { metadata: { purchase_type: "domain_unlock", unlock_order_id: order.id } },
