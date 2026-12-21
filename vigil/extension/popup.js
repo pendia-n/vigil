@@ -29,6 +29,7 @@ function formatTime(seconds) {
 
 function render() {
 	const online = Boolean(currentState.online);
+	renderStudio();
 	$("#connection").textContent = online
 		? currentState.username + " · " + (currentState.plan === "plus" ? "Plus" : "Free") + " · Connected"
 		: currentState.connectionError || "Sign in and connect to use Vigil.";
@@ -150,7 +151,7 @@ $("#start").addEventListener("click", async () => {
 		currentState = await send("start-session", {
 			minutes: selectedMinutes(),
 			domains: (currentState.activeDomains || []).filter(domain => selectedSites.has(domain)),
-			taskLabel: $("#task").value
+			taskLabel: $("#task").value, note:$("#note").value, destination:$("#destination").value
 		});
 		showMessage("");
 		render();
@@ -208,7 +209,6 @@ for (const selector of ["#duration", "#duration-value", "#duration-unit"]) {
 	$(selector).addEventListener("change", () => { $("#custom-duration").hidden = $("#duration").value !== "custom"; render(); });
 	$(selector).addEventListener("input", render);
 }
-refresh();
 setInterval(refresh, 5000);
 setInterval(() => {
 	if (currentState.session && currentState.sessions?.length >= (currentState.plan === "plus" ? 5 : 1)) $("#timer").textContent = formatTime((currentState.session.endsAt - Date.now()) / 1000);
@@ -252,3 +252,149 @@ async function showCustomerLetter() {
 		await send("read-letter", {letterId: result.letter.id});
 	} catch { /* A thank-you note never interrupts access to focus controls. */ }
 }
+
+let reportMonth = new Date();
+reportMonth.setDate(1);
+let lastView;
+let previousUser;
+const weekdays = ["Su","Mo","Tu","We","Th","Fr","Sa"];
+function initStudio() {
+	for (const [i,name] of weekdays.entries()) {
+		const label = document.createElement("label");
+		const box = document.createElement("input");
+		box.type = "checkbox"; box.value = i; box.checked = i>0 && i<6;
+		label.append(box,name);
+		$("#days").append(label);
+	}
+	$("#repeat").onchange = () => $("#weekly").hidden = !$("#repeat").checked;
+	$("#save").onclick = async () => {
+		const time = $("#repeat").checked ? $("#time").value : "";
+		if ($("#repeat").checked && (!time || !confirm("Automatically lock these sites at " + time + " on the selected days for " + formatTime(selectedMinutes()*60) + " each time? Active sessions cannot be stopped early. Paid site unlocks are optional."))) return;
+		try {
+			currentState = await send("preset",{name:$("#preset-name").value, minutes:selectedMinutes(),
+				taskLabel:$("#task").value,note:$("#note").value,destination:$("#destination").value,
+				domains:currentState.activeDomains.filter(domain=>selectedSites.has(domain)),time,
+				days:Array.from(document.querySelectorAll("#days input:checked"),el=>Number(el.value))});
+			$("#saved").textContent = "Saved. Find this preset above the timer.";
+			$("#preset-name").value = "";
+			render();
+		} catch(e) { $("#saved").textContent=e.message; }
+	};
+	$("#dismiss").onclick = async () => { await send("report-read"); await refresh(); };
+	for(const [id,delta] of [["prev",-1],["next",1]]) $("#"+id).onclick=()=>{
+		reportMonth.setMonth(reportMonth.getMonth()+delta);
+		drawCalendar(currentState.progress.history);
+	};
+	$("#share").onclick=()=>saveCard(currentState.progress.history);
+	$("#card").onclick=()=>saveCard(currentState.progress.history.slice(-1));
+	$("#invite").onclick=()=>draftPartner(false);
+	$("#results").onclick=()=>draftPartner(true);
+}
+function draftPartner(results) {
+	const input = $("#partner");
+	input.required=true;
+	if (!input.reportValidity() || /[?&#,;]/.test(input.value)) return;
+	const session=currentState.sessions[0];
+	const text=results ? "Here’s how my focus sessions went. "+totals(currentState.progress.history)
+		: session ? "I’m focusing until "+new Date(session.endsAt).toLocaleString()+". Could you check in with me then?"
+		: "I’m planning a "+selectedMinutes()+" minute focus session. Could you check in with me afterwards?";
+	location.href="mailto:"+encodeURIComponent(input.value)+"?subject=Vigil%20check-in&body="+encodeURIComponent(text);
+}
+function totals(rows) {
+	return rows.length+" sessions · "+rows.reduce((n,r)=>n+r.minutes,0)+" min · "+rows.reduce((n,r)=>n+r.pauses,0)+" pauses";
+}
+function drawCalendar(rows) {
+	const year=reportMonth.getFullYear(), month=reportMonth.getMonth();
+	const grid=$("#calendar");
+	grid.replaceChildren(...weekdays.map(name=>{const el=document.createElement("span");el.textContent=name;return el;}));
+	$("#month").textContent=reportMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+	$("#next").disabled=reportMonth >= new Date(new Date().getFullYear(),new Date().getMonth(),1);
+	$("#daily").textContent="Select a day for its totals.";
+	for(let i=0;i<reportMonth.getDay();i++) grid.append(document.createElement("i"));
+	for(let d=1;d<=new Date(year,month+1,0).getDate();d++){
+		const date=new Date(year,month,d);
+		const day=rows.filter(r=>new Date(r.end).toDateString()===date.toDateString());
+		const cell=document.createElement("button");
+		cell.textContent=d;
+		cell.disabled=!day.length;
+		cell.title=totals(day);
+		cell.onclick=()=>$("#daily").textContent=d+" · "+totals(day);
+		grid.append(cell);
+	}
+}
+function renderStudio(){
+	const {progress:book,plan,username}=currentState;
+	if(previousUser && previousUser!==username){
+		for(const id of ["partner","destination","note","task","preset-name"]) $("#"+id).value="";
+		$("#saved").textContent="";
+		$("#repeat").checked=false;
+		$("#weekly").hidden=true;
+	}
+	previousUser=username;
+	$("#studio").hidden=!book;
+	if(!book){lastView=null;return;}
+	const key=JSON.stringify([book,plan,username,new Date().toDateString()]);
+	if(key===lastView)return;
+	lastView=key;
+	const plus=plan==="plus";
+	$("#repeat").disabled=!plus;
+	if(!plus){$("#repeat").checked=false;$("#weekly").hidden=true;}
+	const rows=book.history;
+	const last=rows.at(-1);
+	$("#recap").hidden=!last || !book.unread;
+	if(last) $("#summary").textContent=last.minutes+" minutes · "+last.pauses+" pauses · "+last.returns+" returns · "+last.unlocks+" sites unlocked";
+	const dates=new Set(rows.map(r=>new Date(r.end).toDateString()));
+	const day=new Date();
+	if(!dates.has(day.toDateString())) day.setDate(day.getDate()-1);
+	let streak=0;
+	while(dates.has(day.toDateString())){streak++;day.setDate(day.getDate()-1);}
+	$("#totals").textContent=(plus?"All history":"Last 7 days")+" · "+streak+" day streak\n"+totals(rows);
+	drawCalendar(rows);
+	$("#patterns").hidden=!plus;
+	const heat=$("#heat");
+	heat.replaceChildren();
+	const max=Math.max(1,...Object.values(book.heat));
+	for(const text of ["","00","04","08","12","16","20",...weekdays.flatMap((name,i)=>[name,...Array.from({length:6},(_,j)=>book.heat[i*6+j]||0)])]){
+		const cell=document.createElement("span"); cell.textContent=text;
+		if(typeof text==="number")cell.style.background="rgba(210,65,136,"+text/max+")";
+		heat.append(cell);
+	}
+	const list=$("#presets");list.replaceChildren();
+	for(const [i,p] of book.presets.entries()){
+		const row=document.createElement("div"), use=document.createElement("button"), remove=document.createElement("button");
+		use.textContent=p.name+" · "+p.minutes+" min";
+		use.disabled=!plus && i>0;
+		use.onclick=()=>{
+			if(p.domains.some(d=>!currentState.activeDomains.includes(d)))return showMessage("Restore missing sites before using this preset.");
+			selectedSites=new Set(p.domains);
+			$("#duration").value="custom";$("#custom-duration").hidden=false;
+			$("#duration-unit").value="1";$("#duration-value").value=p.minutes;
+			$("#task").value=p.taskLabel;$("#note").value=p.note;$("#destination").value=p.destination;
+			render();$("#timer").scrollIntoView();
+		};
+		remove.textContent="Delete";
+		remove.onclick=async()=>{
+			if(!confirm("Delete this preset and any future repeats?"))return;
+			try{currentState=await send("preset",{remove:p.id});render();}catch(e){showMessage(e.message);}
+		};
+		row.append(use,remove);
+		if(p.time)row.append(document.createElement("br"),p.days.map(d=>weekdays[d]).join(" ")+" · "+p.time+" · "+(plus?p.status||"Scheduled":"Paused"));
+		list.append(row);
+	}
+}
+function saveCard(rows){
+	const canvas=document.createElement("canvas");
+	canvas.width=1200;canvas.height=630;
+	const pen=canvas.getContext("2d");
+	const bg=pen.createRadialGradient(1030,90,20,840,180,970);
+	bg.addColorStop(0,"#693c6a");bg.addColorStop(1,"#13121f");
+	pen.fillStyle=bg;pen.fillRect(0,0,1200,630);
+	pen.drawImage($(".brand-row img"),935,65,140,140);
+	pen.fillStyle="#efafd9";pen.font="bold 32px sans-serif";pen.fillText("V I G I L     /     F O C U S",80,125);
+	pen.fillStyle="#fff";pen.font="italic 88px Georgia";pen.fillText("I made time for my work.",80,320,1040);
+	pen.font="40px sans-serif";pen.fillText(totals(rows),80,490,1040);
+	const link=document.createElement("a");link.download="vigil-focus.png";link.href=canvas.toDataURL();link.click();
+}
+
+initStudio();
+refresh();

@@ -29,6 +29,30 @@
         <p id="plan-note" class="permission-note">Internet access and an account are required.</p>
       </section>
 
+      <section class="studio" id="studio" hidden>
+        <div id="recap" hidden>
+          <img width="42" height="42" src="icons/vigil-48.png" alt="">
+          <p class="eyebrow">SESSION COMPLETE</p>
+          <h2>You made time for yourself.</h2>
+          <p id="summary"></p>
+          <button id="card">Save share card</button> <button id="dismiss">Done</button>
+        </div>
+        <details id="progress">
+          <summary>My progress</summary>
+          <p id="totals"></p>
+          <div class="tools"><button id="prev" aria-label="Previous month">‹</button><strong id="month"></strong><button id="next" aria-label="Next month">›</button></div>
+          <div id="calendar"></div><p id="daily" aria-live="polite">Select a day for its totals.</p>
+          <div id="patterns"><strong>Blocked visits by local hour</strong><div id="heat"></div><p>Darker pink means more visits. Each column covers four hours.</p></div>
+          <button id="share">Save progress PNG</button>
+          <p>Cards include only duration, session and pause counts. Concurrent timers count separately.</p>
+        </details>
+        <details><summary>Accountability partner</summary>
+          <p>Ask a friend to check in, then send them your results. You review each email in your mail app.</p>
+          <input type="email" placeholder="Friend’s email" aria-label="Partner email" id="partner">
+          <button id="invite">Draft check-in</button> <button id="results">Draft results</button>
+        </details>
+        <div id="presets"></div>
+      </section>
       <section class="session-card" aria-live="polite">
         <p id="session-state" class="eyebrow">READY WHEN YOU ARE</p>
         <p id="timer" class="timer">25:00</p>
@@ -36,6 +60,13 @@
         <div id="session-actions" class="session-actions">
           <label class="field-label" for="task">What are you focusing on? <span>Optional</span></label>
           <input id="task" maxlength="80" placeholder="Write the project brief" />
+          <details class="studio"><summary>Personal note &amp; return link</summary>
+            <label for="note">Why does this matter?</label>
+            <textarea maxlength="300" id="note" placeholder="I want the evening free for my family."></textarea>
+            <label for="destination">Back to my task opens</label>
+            <input id="destination" placeholder="https://…" maxlength="2048">
+            <p>Optional. Saved locally. Avoid links containing passwords or access tokens.</p>
+          </details>
           <label class="field-label" for="duration">Focus length</label>
           <select id="duration">
             <option value="25">25 minutes</option>
@@ -48,6 +79,14 @@
           <p class="permission-note">Once started, sites stay locked until the timer ends, unless you buy a separate site unlock after repeated visits. An extension cannot prevent being disabled or uninstalled.</p>
           <label class="field-label sound-choice"><input id="sound" type="checkbox" /> Play a sound on the pause page</label>
           <p id="music-note" class="permission-note">Free plays Vigil Mode. Plus randomly plays one of three tracks.</p>
+          <details class="studio" id="save-box"><summary>Save preset or schedule</summary>
+            <input id="preset-name" maxlength="40" placeholder="Morning writing" aria-label="Preset name">
+            <label><input id="repeat" type="checkbox"> Repeat weekly · Plus</label>
+            <div id="weekly" hidden><input type="time" value="09:00" id="time" aria-label="Local time"><div id="days"></div>
+              <p>Starts automatically in local time while online with the browser running. Missed starts are skipped. Deleting a schedule leaves active timers locked.</p>
+            </div>
+            <button id="save">Save preset</button><p id="saved" role="status"></p>
+          </details>
           <button id="start" class="primary-button" type="button">Start focus</button>
         </div>
         <p id="locked-note" class="permission-note" hidden></p><div id="active-sessions"></div>

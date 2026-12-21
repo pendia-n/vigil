@@ -48,7 +48,9 @@ async function syncUnlocks() {
 	}
 	const response = await serviceRequest("/api/extension/unlock/releases?installation=" + encodeURIComponent(id));
 	const { releases = [] } = await response.json();
-	await api.storage.local.set({ unlockReleases: releases });
+	const {sessions} = await api.storage.local.get("sessions");
+	const next = sessions?.map(s => ({...s, unlocked:[...new Set([...(s.unlocked || []), ...s.domains.filter(d=>released(s,d,releases))])]}));
+	await api.storage.local.set({unlockReleases:releases, ...(next && JSON.stringify(next)!==JSON.stringify(sessions) ? {sessions:next} : {})});
 }
 async function unlockAction(path, body) {
 	const response = await serviceRequest("/api/extension/unlock/" + path, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({installation: await installationId(), ...body})});
@@ -171,7 +173,7 @@ async function expireSessionIfNeeded() {
 	const data = await getData();
 	const stored = await api.storage.local.get(["sessions", "session"]);
 	if (stored.session || JSON.stringify(stored.sessions || []) !== JSON.stringify(data.sessions)) {
-		await api.storage.local.set({ sessions: data.sessions, session: null });
+		await archiveFinished(data, stored);
 	}
 	await scheduleSessions();
 	await syncBlockingRules();
@@ -193,7 +195,15 @@ async function getState(target = "") {
 	const matching = hostname ? data.sessions.filter(session => session.domains.some(domain => (hostname === domain || hostname.endsWith("." + domain)) && !released(session, domain, data.releases))) : data.sessions;
 	const session = [...matching].sort((a, b) => b.endsAt - a.endsAt)[0] || null;
 	const { addError = "" } = await api.storage.local.get("addError");
-	return { domains: data.domains, activeDomains: data.online ? data.activeDomains : [], sessions: data.sessions, session, stats: data.stats, online: Boolean(data.online), plan: data.plus ? "plus" : "free", username: data.account.username || "", connectionError: data.account.error || "", music: Boolean(data.account.music), addError };
+	let progress = null;
+	if (!target && data.online) {
+		const book = await journal(data);
+		const cutoff = new Date();
+		cutoff.setDate(cutoff.getDate()-6);
+		cutoff.setHours(0,0,0,0);
+		progress = {...book, history:data.plus ? book.history : book.history.filter(r=>r.end>=cutoff.getTime()), heat:data.plus ? book.heat : {}};
+	}
+	return { progress, domains: data.domains, activeDomains: data.online ? data.activeDomains : [], sessions: data.sessions, session, stats: data.stats, online: Boolean(data.online), plan: data.plus ? "plus" : "free", username: data.account.username || "", connectionError: data.account.error || "", music: Boolean(data.account.music), addError };
 }
 
 async function completePendingSites() {
@@ -268,8 +278,10 @@ async function clearLocalData() {
 	return getState();
 }
 
-async function startSession(minutes, taskLabel, selectedDomains) {
+async function startSession(minutes, taskLabel, selectedDomains, details = {}, scheduled = false) {
+	await expireSessionIfNeeded();
 	const data = await requireOnline();
+	if (scheduled && !data.plus) throw new Error("Plus required.");
 	if (!data.domains.length) throw new Error("Add at least one site before starting a focus session.");
 	if (data.sessions.length >= (data.plus ? 5 : 1)) throw new Error(data.plus ? "Plus allows five concurrent sessions." : "Free allows one active session. Plus allows five.");
 	const duration = Number(minutes);
@@ -278,7 +290,11 @@ async function startSession(minutes, taskLabel, selectedDomains) {
 	const domains = [...new Set(selectedDomains === undefined ? data.activeDomains : selectedDomains)];
 	if (!domains.length || domains.some(domain => !data.activeDomains.includes(domain))) throw new Error("Select at least one active saved site for this session.");
 	const now = Date.now();
+	for (const domain of domains) {
+		if (!await api.permissions.contains({origins:domainPatterns(domain)})) throw new Error("Restore site access for " + domain + " before starting.");
+	}
 	const session = {
+		...focusDetails(details,domains,data.sessions), owner:data.account.username,
 		id: crypto.randomUUID(),
 		domains,
 		startedAt: now,
@@ -375,7 +391,22 @@ async function handleMessage(message, sender) {
 		case "clear-data":
 			return clearLocalData();
 		case "start-session":
-			return startSession(message.minutes, message.taskLabel, message.domains);
+			return startSession(message.minutes, message.taskLabel, message.domains, message);
+		case "preset":
+			if (!popup) throw new Error("Open Vigil to manage presets.");
+			return editPreset(await requireOnline(),message);
+		case "report-read": {
+			const data = await getData();
+			if (popup && data.online) await api.storage.local.set({[journalKey(data)]:{...await journal(data),unread:false}});
+			return {ok:true};
+		}
+		case "return-work": {
+			const {session,sessions} = await getState(message.target);
+			if (!session) return {};
+			session.returns = (session.returns || 0)+1;
+			await api.storage.local.set({sessions});
+			return {destination:session.destination};
+		}
 		case "end-session":
 			await assertUnlocked();
 			return getState();
@@ -411,7 +442,12 @@ async function handleMessage(message, sender) {
 			let entry = entries.find(entry => entry.day === day);
 			if (!entry) { entry = {day, count: 0, last: now}; entries.push(entry); }
 			entry.count++; entry.last = now; triggers[domain] = entries;
-			await api.storage.local.set({triggers, stats: {...data.stats, pauses: Number(data.stats.pauses || 0) + 1}});
+			for (const session of sessions) session.pauses = (session.pauses || 0)+1;
+			const book = await journal(data);
+			const date = new Date(now);
+			const bucket = date.getDay()*6 + Math.floor(date.getHours()/4);
+			book.heat[bucket] = (book.heat[bucket] || 0)+1;
+			await api.storage.local.set({[journalKey(data)]:book,sessions:data.sessions,triggers, stats: {...data.stats, pauses: Number(data.stats.pauses || 0) + 1}});
 			return offer;
 		}
 		case "continue-site":
@@ -442,7 +478,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 api.alarms.onAlarm.addListener(alarm => {
 	enqueue(async () => {
-		if (alarm.name === STATUS_ALARM) { await refreshOnline(); await expireSessionIfNeeded(); }
+		if (alarm.name === STATUS_ALARM) { await refreshOnline(); await expireSessionIfNeeded(); await runSchedules(); }
 		else if (alarm.name === SESSION_ALARM) await expireSessionIfNeeded();
 		else if (alarm.name.startsWith(OVERRIDE_ALARM_PREFIX)) await clearOverrideForTab(Number(alarm.name.slice(OVERRIDE_ALARM_PREFIX.length)));
 	}).catch(() => {});
@@ -453,7 +489,8 @@ async function reconcile() {
 	await clearOverrides();
 	await refreshOnline();
 	await completePendingSites();
-	const session = await expireSessionIfNeeded();
+	await expireSessionIfNeeded();
+	await runSchedules();
 	await syncBlockingRules();
 }
 
@@ -468,3 +505,85 @@ api.runtime.onStartup.addListener(() => {
 api.permissions.onRemoved.addListener(() => { enqueue(syncBlockingRules).catch(() => {}); });
 
 api.permissions.onAdded.addListener(() => { enqueue(completePendingSites).catch(() => {}); });
+
+// Private, per-account records. Never include the work URL or note in a report.
+function journalKey(data) { return "journal:" + data.account.username; }
+async function journal(data) {
+	const key = journalKey(data);
+	return (await api.storage.local.get(key))[key] || { presets: [], history: [], heat: {} };
+}
+function calendarDay(date) {
+	return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+}
+function focusDetails(input, domains, sessions) {
+	const note = String(input.note || "").trim().slice(0,300);
+	let destination = String(input.destination || "").trim();
+	function conflicts(link, sites) {
+		const host = new URL(link).hostname.toLowerCase().replace(/\.$/, "");
+		return sites.some(site => host === site || host.endsWith("." + site));
+	}
+	if (destination) {
+		let url;
+		try { url = new URL(destination); } catch {}
+		if (!url || !["http:","https:"].includes(url.protocol) || url.username || url.password || destination.length > 2048)
+			throw new Error("Enter a full work link beginning with https:// or http:// without login details.");
+		destination = url.href;
+		if (conflicts(destination, [...domains,...sessions.flatMap(s=>s.domains)]))
+			throw new Error("Your work link is on a blocked site.");
+	}
+	if (sessions.some(s=>s.destination && conflicts(s.destination,domains)))
+		throw new Error("Another session needs this site as its work link.");
+	return { note, destination };
+}
+async function archiveFinished(data, stored) {
+	const finished = (stored.sessions || []).filter(s=>s.endsAt <= Date.now() && s.owner);
+	const update = { sessions:data.sessions, session:null };
+	for (const s of finished) {
+		const owner = {account:{username:s.owner}};
+		const key = journalKey(owner);
+		const book = update[key] || await journal(owner);
+		book.history.push({end:s.endsAt, minutes:s.durationMinutes, pauses:s.pauses || 0,
+			returns:s.returns || 0, unlocks:s.unlocked?.length || 0});
+		book.history.sort((a,b)=>a.end-b.end);
+		book.unread = true;
+		update[key] = book;
+	}
+	await api.storage.local.set(update);
+}
+async function editPreset(data, m) {
+	const book = await journal(data);
+	if (m.remove) book.presets = book.presets.filter(p=>p.id!==m.remove);
+	else {
+		const name = String(m.name || "").trim().slice(0,40);
+		if (!name || !m.domains?.length || m.domains.some(d=>!data.activeDomains.includes(d)))
+			throw new Error("Name your preset and select active sites.");
+		if (!Number.isInteger(m.minutes) || m.minutes<1 || m.minutes>525600) throw new Error("Choose whole minutes up to 365 days.");
+		if (!data.plus && (book.presets.length || m.time)) throw new Error("Free includes one preset. Recurring sessions require Plus.");
+		if (m.time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.time) || !m.days?.length)) throw new Error("Choose days and a start time.");
+		book.presets.push({id:crypto.randomUUID(), name, minutes:m.minutes, domains:m.domains,
+			taskLabel:m.taskLabel, ...focusDetails(m,m.domains,[]), time:m.time, days:m.days});
+	}
+	await api.storage.local.set({[journalKey(data)]:book});
+	return getState();
+}
+async function runSchedules(now = new Date()) {
+	const data = await getData();
+	if (!data.plus) return;
+	const day = calendarDay(now);
+	const book = await journal(data);
+	for (const preset of book.presets) {
+		if (!preset.time || !preset.days.includes(now.getDay()) || preset.last === day) continue;
+		const [hour,minute] = preset.time.split(":").map(Number);
+		const delay = now.getHours()*60+now.getMinutes()-hour*60-minute;
+		if (delay < 0 || delay >= 2) continue;
+		// Record before starting so a browser restart cannot duplicate a commitment.
+		preset.last = day;
+		preset.status = "Started";
+		await api.storage.local.set({[journalKey(data)]:{...await journal(data),presets:book.presets}});
+		try { await startSession(preset.minutes,preset.taskLabel,preset.domains,preset,true); }
+		catch (error) {
+			preset.status = "Skipped · " + error.message;
+			await api.storage.local.set({[journalKey(data)]:{...await journal(data),presets:book.presets}});
+		}
+	}
+}

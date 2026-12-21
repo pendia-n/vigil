@@ -1,4 +1,35 @@
 <script setup>
+import { onMounted, onUnmounted, ref } from 'vue'
+const account = ref(null)
+const label = ref('Account')
+let revision = 0
+async function checkAccount() {
+  const request = ++revision
+  try {
+    const response = await fetch('/api/auth/me', {credentials: 'include', cache: 'no-store'})
+    const result = response.ok ? await response.json() : {}
+    if (request !== revision) return
+    account.value = result.account
+    label.value = account.value ? 'My account' : response.ok || response.status === 401 ? 'Sign in' : 'Account'
+  } catch {
+    if (request === revision) label.value = 'Account'
+  }
+}
+onMounted(() => {
+  checkAccount()
+  window.addEventListener('pageshow', checkAccount)
+  window.addEventListener('focus', checkAccount)
+})
+onUnmounted(() => {
+  window.removeEventListener('pageshow', checkAccount)
+  window.removeEventListener('focus', checkAccount)
+})
+const rituals = [
+  ['Before', 'Choose the websites to block. Leave yourself a note and a link to the work you want to finish.'],
+  ['During', 'When you drift, read your own words. One click takes you back to your work.'],
+  ['After', 'See your completed sessions on a calendar. Send a friend a progress card without sharing your browsing history.']
+]
+const moment = ref(1)
 const installOptions = [
   {
     name: 'Chrome + Brave',
@@ -25,7 +56,7 @@ const installOptions = [
         <a href="#pricing">Pricing</a>
         <a href="#install">Install</a>
       </nav>
-      <a class="header-cta" href="/account">Sign in <span aria-hidden="true">↗</span></a>
+      <a class="header-cta" href="/account">{{ label }} <span aria-hidden="true">↗</span></a>
     </header>
 
     <main id="top">
@@ -34,7 +65,7 @@ const installOptions = [
           <p class="eyebrow"><span class="eyebrow-dot"></span> A quieter way to focus</p>
           <h1>Make room for the work <em>you came to do.</em></h1>
           <p class="hero-description">
-            Choose the sites that pull you away. Start a focus session. Vigil blocks those sites while your focus timer runs.
+            Block distracting sites for as long as you choose. When you reach for one, Vigil reminds you why you started.
           </p>
           <div class="hero-actions">
             <a class="button button-bright" href="#install">Get the extension <span aria-hidden="true">↗</span></a>
@@ -44,7 +75,7 @@ const installOptions = [
             <span class="browser-mark">✦</span>
             <span>For Chrome and Brave</span>
             <span class="note-divider"></span>
-            <span>Runs on your computer</span>
+            <span>Account and internet required</span>
           </div>
         </div>
 
@@ -91,6 +122,22 @@ const installOptions = [
         </div>
       </section>
 
+      <section class="ritual page-wrap" aria-label="Explore Vigil 1.0">
+        <div>
+          <p class="eyebrow">INSIDE VIGIL 1.0 · PREVIEW</p>
+          <h2>One promise.<br><em>Three moments.</em></h2>
+          <div class="moments"><button v-for="([title], i) in rituals" :key="title" :aria-pressed="moment === i" @click="moment = i">{{ title }}</button></div>
+          <p aria-live="polite">{{ rituals[moment][1] }}</p>
+        </div>
+        <article :key="moment" class="sample">
+          <img src="/vigil.svg" width="54" height="54" alt="">
+          <p class="eyebrow">{{ ['TODAY’S PLAN', 'A NOTE FROM YOU', 'SESSION COMPLETE'][moment] }}</p>
+          <strong>{{ ['Finish the last chapter', '“I want to know how this story ends.”', '50 minutes for my book'][moment] }}</strong>
+          <div v-if="moment === 2" class="week"><span v-for="(day,index) in ['M','T','W','T','F','S','S']" :key="index">{{ day }}</span></div>
+          <small>{{ ['50 minutes · 3 sites paused', 'Back to my manuscript ↗', '3 pauses · 2 returns'][moment] }}</small>
+        </article>
+      </section>
+
       <section class="privacy-section page-wrap" id="privacy">
         <div class="privacy-mark" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="privacy-copy">
@@ -112,8 +159,8 @@ const installOptions = [
             <p>Both plans include timed blocking with optional paid site unlocks. A site unlock costs $3 on visits 2–5 and $1.40 from visit 6. It releases that site from current sessions and leaves other sites blocked. Internet access is required. Music plays on the pause page when enabled.</p>
           </div>
           <div class="download-grid pricing-grid">
-            <article class="download-card"><div class="download-card-top"><span class="download-label">FREE</span></div><h3>$0</h3><p>Five active sites, one focus session at a time, and the Vigil Mode music track. Create an account and sign in inside the extension.</p><a class="button button-light" href="#install">Download Vigil</a></article>
-            <article class="download-card plus-card"><div class="download-card-top"><span class="download-label">VIGIL PLUS</span></div><h3>$4.99 <small>/ month</small></h3><p>Up to five concurrent sessions, each with its own sites and timer. Block more sites within browser limits. Each pause randomly plays one of three tracks. Failed renewal removes Plus access; your five most-triggered sites from the last 30 days remain active.</p><a class="button button-light" href="/account">Start Plus</a></article>
+            <article class="download-card"><div class="download-card-top"><span class="download-label">FREE</span></div><h3>$0</h3><p>Five active sites, one focus session at a time, and the Vigil Mode music track. Version 1.0 adds one saved preset and seven days of progress.</p><a class="button button-light" href="#install">Get Vigil</a></article>
+            <article class="download-card plus-card"><div class="download-card-top"><span class="download-label">VIGIL PLUS</span></div><h3>$4.99 <small>/ month</small></h3><p>Up to five concurrent sessions, each with its own sites and timer. Block more sites within browser limits. Each pause randomly plays one of three tracks. Version 1.0 adds recurring schedules, multiple presets, full local history and a distraction heatmap. Failed renewal removes Plus access; your five most-triggered sites from the last 30 days remain active.</p><a class="button button-light" href="/account">{{ account?.plan === 'plus' ? 'Manage Plus' : 'Start Plus' }}</a></article>
           </div>
         </div>
       </section>
@@ -122,7 +169,7 @@ const installOptions = [
         <div class="page-wrap install-wrap">
           <div class="install-heading">
             <div>
-              <p class="eyebrow">A FIRST RELEASE, READY TO TRY</p>
+              <p class="eyebrow">CHROME WEB STORE</p>
               <h2>Bring a little<br /><em>quiet with you.</em></h2>
             </div>
             <p>Install Vigil in Chrome or Brave, choose a site, and start a focus session.</p>

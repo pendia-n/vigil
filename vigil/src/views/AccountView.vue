@@ -266,3 +266,10 @@ input{width:100%;min-height:46px;padding:11px 13px;border:1px solid #4a4351;bord
 .fine-print{margin-top:24px;padding-top:16px;border-top:1px solid #393340}
 @media(max-width:540px){.account-page{padding:18px}.account-card{margin-top:7vh;padding:28px 22px}}
 </style>
+
+<style scoped>
+.account-page{background:radial-gradient(ellipse at 25% 0,#45294577,transparent 55%),radial-gradient(ellipse at 95% 85%,#37296766,transparent 50%),#100f18}
+.account-card{border-color:#554459;background:linear-gradient(150deg,#241e2e,#16151fee 65%);box-shadow:0 32px 95px #09041288,inset 0 1px #ffffff12}
+.account-card h1{font:italic 400 clamp(34px,5vw,48px)/1.08 Georgia,serif;letter-spacing:-.045em;color:#ffe4f6;overflow-wrap:anywhere}
+.account-card .plan-row{padding:16px;border:1px solid #5b4565;border-radius:14px;background:#37264488;color:#efcbea}
+</style>

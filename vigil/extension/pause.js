@@ -141,7 +141,12 @@ api.runtime.sendMessage({ type: "get-state", target }).then(state => {
 	if (state.error) throw new Error(state.error);
 	stateReady = true;
 	if (state && state.session) {
-		sessionEndsAt = state.session.endsAt;
+		{
+			sessionEndsAt = state.session.endsAt;
+			const note = document.querySelector("#promise");
+			note.hidden = !state.session.note;
+			note.textContent = "A note from you · “" + state.session.note + "”";
+		}
 		if (state.session.taskLabel) document.querySelector("#focus-note").textContent = "You planned to work on: " + state.session.taskLabel;
 		setupSound().catch(error => { document.querySelector("#error").textContent = error.message; });
 	}
@@ -154,11 +159,18 @@ setInterval(() => {
 			stopSound();
 			sessionEndsAt = null;
 			document.querySelector("#error").textContent = state.connectionError || "This site is now available.";
-		} else sessionEndsAt = state.session.endsAt;
+		} else {
+			sessionEndsAt = state.session.endsAt;
+			const note = document.querySelector("#promise");
+			note.hidden = !state.session.note;
+			note.textContent = "A note from you · “" + state.session.note + "”";
+		}
 	}).catch(stopSound);
 }, 5000);
 
-document.querySelector("#return").addEventListener("click", () => {
+document.querySelector("#return").addEventListener("click", async () => {
+	const result = await api.runtime.sendMessage({type:"return-work",target}).catch(()=>null);
+	if (result?.destination) return location.replace(result.destination);
 	if (history.length > 1) history.back();
 	else api.runtime.sendMessage({ type: "close-pause-tab" }).catch(() => window.close());
 });

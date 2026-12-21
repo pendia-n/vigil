@@ -309,3 +309,43 @@ test("Subscription feedback is validated and saved before Stripe checkout opens"
   assert.ok(fixture.state.updates.some(update => update.sql.startsWith("UPDATE subscription_feedback") && update.bindings[0] === "cs_feedback"));
  } finally { globalThis.fetch = originalFetch; }
 });
+
+test("Work links are safe and cannot conflict with overlapping sessions",async()=>{
+	const h=harness();h.plan="plus";
+	h.local.values.domains=["a.com","b.com"];
+	for(const link of ["javascript:alert(1)","https://me:pwd@work.test","https://sub.a.com"]) {
+		await assert.rejects(h.run('startSession(10,"",["a.com"],{destination:'+JSON.stringify(link)+'})'),/work link/);
+	}
+	await h.run('startSession(10,"",["a.com"],{destination:"https://b.com/write",note:"finish"})');
+	await assert.rejects(h.run('startSession(20,"",["b.com"])'),/work link/);
+	const result=await h.run('handleMessage({type:"return-work",target:"https://a.com"},{})');
+	assert.equal(result.destination,"https://b.com/write");
+});
+test("Reports archive once, hide private notes, and show seven days on Free",async()=>{
+	const h=harness();h.local.values.domains=["a.com"];
+	await h.run('startSession(10,"",["a.com"],{note:"secret note"})');
+	await h.run('handleMessage({type:"pause-shown",target:"https://a.com",attemptId:"a"},{tab:{id:5}})');
+	h.local.values.sessions[0].endsAt=Date.now()-1;
+	await h.run('getState()');
+	const {progress}=await h.run('getState()');
+	assert.equal(progress.history.length,1);
+	assert.equal(progress.history[0].pauses,1);
+	assert.equal(JSON.stringify(progress).includes("secret note"),false);
+	h.local.values["journal:tester"].history[0].end-=8*86400000;
+	assert.equal((await h.run('getState()')).progress.history.length,0);
+	h.plan="plus";await h.run("refreshOnline()");
+	assert.equal((await h.run('getState()')).progress.history.length,1);
+});
+test("Recurring presets require Plus, run once per local day and skip late starts",async()=>{
+	const h=harness();h.local.values.domains=["a.com"];
+	const preset='editPreset(await getData(),{name:"daily",minutes:10,domains:["a.com"],days:[1],time:"09:00"})';
+	await h.run("refreshOnline()");
+	await assert.rejects(h.run('(async()=>'+preset+')()'),/Plus/);
+	h.plan="plus";await h.run("refreshOnline()");
+	await h.run('(async()=>'+preset+')()');
+	await h.run('runSchedules(new Date(2026,0,5,11,0))');
+	assert.equal(h.rules().length,0);
+	await h.run('runSchedules(new Date(2026,0,5,9,0))');
+	await h.run('runSchedules(new Date(2026,0,5,9,1))');
+	assert.equal(h.local.values.sessions.length,1);
+});

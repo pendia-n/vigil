@@ -17,3 +17,4 @@ button:disabled { opacity: .55; cursor: default; }
 #error { min-height: 18px; color: #f0a0c8; font-size: 12px; }
 .privacy-note { margin: 18px 0 0; color: #898391; font-size: 11px; line-height: 1.65; }
 @media (max-width: 520px) { .pause-card { padding: 30px 23px; } }
+#promise{margin:18px 0;color:#f6bfdf;font:italic 19px/1.5 Georgia;overflow-wrap:anywhere}
