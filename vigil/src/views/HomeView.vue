@@ -32,6 +32,15 @@ const rituals = [
 const moment = ref(1)
 const installOptions = [
   {
+    name: 'Firefox',
+    label: 'Firefox Add-ons',
+    description: 'Install Vigil directly from Mozilla’s Firefox Add-ons store.',
+    href: 'https://addons.mozilla.org/en-GB/firefox/addon/vigil-focus-with-intention/',
+    external: true,
+    action: 'Open Firefox Add-ons',
+    instructions: 'Choose Add to Firefox and confirm the installation.',
+  },
+  {
     name: 'Chrome + Brave',
     label: 'Chrome Web Store',
     description: 'Install Vigil from the Chrome Web Store in Chrome or Brave.',
@@ -73,7 +82,7 @@ const installOptions = [
           </div>
           <div class="browser-note">
             <span class="browser-mark">✦</span>
-            <span>For Chrome and Brave</span>
+            <span>For Firefox, Chrome and Brave</span>
             <span class="note-divider"></span>
             <span>Account and internet required</span>
           </div>
@@ -169,10 +178,10 @@ const installOptions = [
         <div class="page-wrap install-wrap">
           <div class="install-heading">
             <div>
-              <p class="eyebrow">CHROME WEB STORE</p>
+              <p class="eyebrow">BROWSER EXTENSIONS</p>
               <h2>Bring a little<br /><em>quiet with you.</em></h2>
             </div>
-            <p>Install Vigil in Chrome or Brave, choose a site, and start a focus session.</p>
+            <p>Install Vigil in Firefox, Chrome or Brave, choose a site, and start a focus session.</p>
           </div>
           <div class="download-grid">
             <article v-for="option in installOptions" :key="option.name" class="download-card">

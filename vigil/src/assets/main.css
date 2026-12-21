@@ -110,7 +110,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--pink); outline-
 .install-heading h2 { font-size: clamp(38px, 5vw, 57px); }
 .install-heading > p { max-width: 340px; margin: 0 0 5px; color: #aaa4b2; font-size: 12px; line-height: 1.8; }
 .download-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.download-grid:not(.pricing-grid) { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
 .pricing-grid { margin-top: 25px; }
 .plus-card { border-color: #b67ba9; box-shadow: 0 12px 44px #5b2c5930; }
 .plus-card h3 small { color: #aaa4b2; font-size: 13px; font-weight: 500; letter-spacing: 0; }
@@ -193,6 +192,5 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--pink); outline-
 .week{display:flex;gap:5px}
 .week span{border-radius:8px;padding:7px;flex:1;background:#eeb6da;color:#211523;text-align:center;font-size:11px}
 .week span:nth-last-child(-n+2){background:#42334b;color:#dacbe4}
-.install-wrap>.download-grid:not(.pricing-grid){grid-template-columns:1fr}
 @media(max-width:740px){.ritual{grid-template-columns:1fr;gap:20px}.sample{min-height:290px}}
 @media(prefers-reduced-motion:no-preference){.sample{animation:appear .38s ease-out}@keyframes appear{from{opacity:.35;transform:translateY(7px)}}}
