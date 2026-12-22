@@ -30,177 +30,84 @@ const rituals = [
   ['After', 'See your completed sessions on a calendar. Send a friend a progress card without sharing your browsing history.']
 ]
 const moment = ref(1)
+const film = ref(null)
+const video = ref(null)
+const plans = [
+  {name:'Free', price:'$0', period:'', items:['Five sites per session','One active session and one preset','Seven days of progress','Vigil Mode focus music']},
+  {name:'Vigil Plus', price:'$4.99', period:' / month', items:['More sites within browser limits','Five concurrent sessions and recurring schedules','Full local history and distraction heatmap','Random playback from three tracks']}
+]
 const installOptions = [
   {
     name: 'Firefox',
-    label: 'Firefox Add-ons',
-    description: 'Install Vigil directly from Mozilla’s Firefox Add-ons store.',
     href: 'https://addons.mozilla.org/en-GB/firefox/addon/vigil-focus-with-intention/',
-    external: true,
-    action: 'Open Firefox Add-ons',
-    instructions: 'Choose Add to Firefox and confirm the installation.',
   },
   {
     name: 'Chrome + Brave',
-    label: 'Chrome Web Store',
-    description: 'Install Vigil from the Chrome Web Store in Chrome or Brave.',
     href: 'https://chromewebstore.google.com/detail/vigil-%E2%80%94-focus-with-intent/ecaidjhmimmhbapjndogjoagdcnioido',
-    external: true,
-    action: 'Open Chrome Web Store',
-    instructions: 'Choose Add to Chrome or Add to Brave on the store page.',
   },
 ]
 </script>
 
 <template>
-  <div class="landing-shell">
-    <header class="site-header page-wrap">
-      <a class="brand" href="#top" aria-label="Vigil home">
-        <img src="/vigil.svg" alt="" width="38" height="38" />
-        <span>VIGIL</span>
-      </a>
-      <nav class="main-nav" aria-label="Main navigation">
-        <a href="#how">How it works</a>
-        <a href="#privacy">Your privacy</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#install">Install</a>
-      </nav>
-      <a class="header-cta" href="/account">{{ label }} <span aria-hidden="true">↗</span></a>
-    </header>
-
-    <main id="top">
-      <section class="hero page-wrap">
+  <div class="landing-shell" id="top">
+    <div class="sky">
+      <header class="site-header page-wrap">
+        <a class="brand" href="#top"><img src="/vigil.svg" width="36" height="36" alt="">Vigil</a>
+        <nav aria-label="Main"><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#privacy">Privacy</a></nav>
+        <a class="header-cta" href="/account">{{ label }} <span>↗</span></a>
+      </header>
+      <section class="hero page-wrap" id="install">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-dot"></span> A quieter way to focus</p>
-          <h1>Make room for the work <em>you came to do.</em></h1>
-          <p class="hero-description">
-            Block distracting sites for as long as you choose. When you reach for one, Vigil reminds you why you started.
-          </p>
-          <div class="hero-actions">
-            <a class="button button-bright" href="#install">Get the extension <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="#how">See how it works <span aria-hidden="true">↓</span></a>
+          <p class="eyebrow"><i></i> Website blocker for desktop</p>
+          <h1>Stay with<br><em>what matters.</em></h1>
+          <p>Choose the sites that pull you away. Set a timer. If you drift, Vigil brings you back to the work you meant to do.</p>
+          <div class="actions">
+            <a v-for="option in installOptions" :key="option.name" :href="option.href" target="_blank" rel="noopener noreferrer">Get for {{ option.name }} <span>↗</span></a>
           </div>
-          <div class="browser-note">
-            <span class="browser-mark">✦</span>
-            <span>For Firefox, Chrome and Brave</span>
-            <span class="note-divider"></span>
-            <span>Account and internet required</span>
-          </div>
+          <small>Free for five sites · Account and internet required</small>
         </div>
-
-        <div class="hero-film">
-          <div class="film-topline"><span>VIGIL / 001</span><span>PAUSE THE PULL</span></div>
-          <video controls muted playsinline preload="metadata" poster="/vigil-promo-poster.png" aria-label="Vigil promotional film">
-            <source src="/vigil-promo.mp4" type="video/mp4" />
-            Your browser does not support embedded video.
-          </video>
-          <div class="film-caption"><span class="caption-dot"></span><span>A short film for a longer attention span</span></div>
-        </div>
-        <div class="hero-orbit orbit-one" aria-hidden="true"></div>
-        <div class="hero-orbit orbit-two" aria-hidden="true"></div>
+        <button class="watch" @click="film.showModal()"><b>▶</b> Watch the film</button>
       </section>
-
-      <section class="statement page-wrap" id="how">
-        <div class="section-index"><span>01</span><span class="index-line"></span><span>THE PRACTICE</span></div>
-        <div class="statement-content">
-          <h2>Not another willpower test.<br /><span>Block distractions for the time you choose.</span></h2>
-          <p>Choose the sites and end time before you start. Once the timer starts, Vigil gives you a pause page and a way back to your task. After repeated visits, you can choose a separate paid site unlock.</p>
+    </div>
+    <dialog ref="film" aria-label="Vigil film" @close="video.pause()" @click.self="film.close()">
+      <button @click="film.close()">Close ×</button>
+      <video ref="video" controls playsinline preload="none" poster="/vigil-promo-poster.png" src="/vigil-promo.mp4"></video>
+    </dialog>
+    <main>
+      <section id="how" class="page-wrap practice">
+        <div><p class="eyebrow">How it works</p><h2>A session <em>in three steps.</em></h2>
+          <button v-for="([title,copy],i) in rituals" :key="title" :aria-pressed="moment===i" @click="moment=i">
+            <span>0{{ i+1 }}</span>{{ ['Set your intention','Return to your task','See your progress'][i] }}
+            <small v-if="moment===i">{{ copy }}</small>
+          </button>
         </div>
-      </section>
-
-      <section class="steps-band">
-        <div class="page-wrap steps-grid">
-          <article class="step-card">
-            <span class="step-number">01 / CHOOSE</span>
-            <div class="step-symbol symbol-sites" aria-hidden="true"><span></span><span></span><span></span></div>
-            <h3>Name the detours.</h3>
-            <p>Add a few websites you want to pause during focus time. Vigil asks for access only to the sites you add.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-number">02 / BEGIN</span>
-            <div class="step-symbol symbol-time" aria-hidden="true"><span>25</span></div>
-            <h3>Set your own pace.</h3>
-            <p>Choose a preset or set a custom duration in minutes, hours, or days. Add a short task label if it helps you remember what you came to do.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-number">03 / DECIDE</span>
-            <div class="step-symbol symbol-choice" aria-hidden="true"><span>↗</span><span>↙</span></div>
-            <h3>Choose the next move.</h3>
-            <p>When you try to open a blocked site, see the time left, play optional music, and return to your task.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="ritual page-wrap" aria-label="Explore Vigil 1.0">
-        <div>
-          <p class="eyebrow">INSIDE VIGIL 1.0 · PREVIEW</p>
-          <h2>One promise.<br><em>Three moments.</em></h2>
-          <div class="moments"><button v-for="([title], i) in rituals" :key="title" :aria-pressed="moment === i" @click="moment = i">{{ title }}</button></div>
-          <p aria-live="polite">{{ rituals[moment][1] }}</p>
-        </div>
-        <article :key="moment" class="sample">
-          <img src="/vigil.svg" width="54" height="54" alt="">
-          <p class="eyebrow">{{ ['TODAY’S PLAN', 'A NOTE FROM YOU', 'SESSION COMPLETE'][moment] }}</p>
+        <article class="sample" :key="moment" aria-live="polite">
+          <img src="/vigil.svg" width="46" height="46" alt="">
+          <p class="eyebrow">{{ ['Session preview','A note from you','Session complete'][moment] }}</p>
           <strong>{{ ['Finish the last chapter', '“I want to know how this story ends.”', '50 minutes for my book'][moment] }}</strong>
-          <div v-if="moment === 2" class="week"><span v-for="(day,index) in ['M','T','W','T','F','S','S']" :key="index">{{ day }}</span></div>
-          <small>{{ ['50 minutes · 3 sites paused', 'Back to my manuscript ↗', '3 pauses · 2 returns'][moment] }}</small>
+          <small>{{ ['50 minutes · 3 sites paused','Back to my manuscript ↗','3 pauses · 2 returns'][moment] }}</small>
         </article>
       </section>
-
-      <section class="privacy-section page-wrap" id="privacy">
-        <div class="privacy-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="privacy-copy">
-          <p class="eyebrow">PRIVATE BY DEFAULT</p>
-          <h2>Your focus belongs<br /><em>to you.</em></h2>
-          <p>Vigil checks your account online and loads music from private storage. Your focus goal stays in your browser. Blocked-site visits and session identifiers are sent to Vigil to count attempts and verify paid unlocks.</p>
+      <section id="pricing" class="page-wrap">
+        <p class="eyebrow">Pricing</p><h2>Start with <em>five sites.</em></h2>
+        <div class="plans">
+          <article v-for="plan in plans" :key="plan.name">
+            <h3>{{ plan.name }}</h3><strong>{{ plan.price }}</strong><small>{{ plan.period }}</small>
+            <ul><li v-for="item in plan.items" :key="item">{{ item }}</li></ul>
+            <a :href="plan.price==='$0'?'#install':'/account'">{{ plan.price==='$0'?'Get Vigil':account?.plan==='plus'?'Manage Plus':'Explore Plus' }} ↗</a>
+          </article>
         </div>
-        <ul class="privacy-points">
-          <li><span>01</span><span>Only the sites you choose</span></li>
-          <li><span>02</span><span>Account and internet required for both plans</span></li>
-          <li><span>03</span><span>Manage your site list between sessions</span></li>
-        </ul>
+        <details open><summary>Can I end a session early?</summary>
+          <p>Active timers stay locked in Vigil. On either plan, you can pay to unlock one site across current sessions in this browser. Visits 2–5 cost $3 per unlock. From visit 6, it costs $1.40. Other sites stay blocked.</p>
+        </details>
+        <details><summary>What happens if Plus expires?</summary><p>Your five most frequently blocked sites from the last 30 days stay active. Other sites remain saved.</p></details>
       </section>
-
-      <section class="install-section pricing-section" id="pricing">
-        <div class="page-wrap install-wrap">
-          <div class="install-heading">
-            <div><p class="eyebrow">SIMPLE PLANS</p><h2>Start free.<br /><em>Go further with Plus.</em></h2></div>
-            <p>Both plans include timed blocking with optional paid site unlocks. A site unlock costs $3 on visits 2–5 and $1.40 from visit 6. It releases that site from current sessions and leaves other sites blocked. Internet access is required. Music plays on the pause page when enabled.</p>
-          </div>
-          <div class="download-grid pricing-grid">
-            <article class="download-card"><div class="download-card-top"><span class="download-label">FREE</span></div><h3>$0</h3><p>Five active sites, one focus session at a time, and the Vigil Mode music track. Version 1.0 adds one saved preset and seven days of progress.</p><a class="button button-light" href="#install">Get Vigil</a></article>
-            <article class="download-card plus-card"><div class="download-card-top"><span class="download-label">VIGIL PLUS</span></div><h3>$4.99 <small>/ month</small></h3><p>Up to five concurrent sessions, each with its own sites and timer. Block more sites within browser limits. Each pause randomly plays one of three tracks. Version 1.0 adds recurring schedules, multiple presets, full local history and a distraction heatmap. Failed renewal removes Plus access; your five most-triggered sites from the last 30 days remain active.</p><a class="button button-light" href="/account">{{ account?.plan === 'plus' ? 'Manage Plus' : 'Start Plus' }}</a></article>
-          </div>
-        </div>
-      </section>
-
-      <section class="install-section" id="install">
-        <div class="page-wrap install-wrap">
-          <div class="install-heading">
-            <div>
-              <p class="eyebrow">BROWSER EXTENSIONS</p>
-              <h2>Bring a little<br /><em>quiet with you.</em></h2>
-            </div>
-            <p>Install Vigil in Firefox, Chrome or Brave, choose a site, and start a focus session.</p>
-          </div>
-          <div class="download-grid">
-            <article v-for="option in installOptions" :key="option.name" class="download-card">
-              <div class="download-card-top"><span class="download-label">{{ option.label }}</span><span class="download-arrow" aria-hidden="true">↗</span></div>
-              <h3>{{ option.name }}</h3>
-              <p>{{ option.description }}</p>
-              <a class="button button-light" :href="option.href" :target="option.external ? '_blank' : undefined" :rel="option.external ? 'noopener noreferrer' : undefined" :download="option.external ? undefined : option.href.split('/').pop()">{{ option.action }}</a>
-              <div class="install-instructions"><span>QUICK INSTALL</span><code>{{ option.instructions }}</code></div>
-            </article>
-          </div>
-        </div>
+      <section id="privacy" class="page-wrap">
+        <p class="eyebrow">Privacy</p><h2>Your words <em>stay local.</em></h2>
+        <p>Your notes, work links and progress stay in your browser. Vigil checks your plan online and sends blocked domains, visit and session identifiers, deadlines and a browser installation ID to count visits and verify unlocks.</p>
+        <a href="/privacy.html">Read the privacy policy ↗</a>
       </section>
     </main>
-
-    <footer class="site-footer page-wrap">
-      <a class="brand" href="#top"><img src="/vigil.svg" alt="" width="28" height="28" /><span>VIGIL</span></a>
-      <p>A calmer pause, made for the work that matters to you.</p>
-      <a href="#top">Back to top ↑</a>
-      <a href="/privacy.html">Privacy policy</a>
-    </footer>
+    <footer class="page-wrap"><a class="brand" href="#top"><img src="/vigil.svg" width="30" height="30" alt="">Vigil</a><a href="#install">Install Vigil ↑</a><a href="/account">Account</a></footer>
   </div>
 </template>

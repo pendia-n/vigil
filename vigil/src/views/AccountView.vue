@@ -164,14 +164,14 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
   <main class="account-page">
     <div v-if="legacyThanks && account" class="legacy-thanks"><ThankYouLetter :username="account.username" kind="subscription" close-label="Go to my account" @close="legacyThanks = false" /></div>
     <header class="account-header">
-      <RouterLink class="account-brand" to="/"><img src="/vigil.svg" alt="" width="34" height="34" /> VIGIL</RouterLink>
-      <RouterLink class="back-link" to="/">Back to Vigil</RouterLink>
+      <RouterLink class="account-brand" to="/"><img src="/vigil.svg" alt="" width="34" height="34" /> Vigil</RouterLink>
+      <RouterLink class="back-link" to="/">← Home</RouterLink>
     </header>
 
     <section class="account-card">
-      <p class="eyebrow">YOUR VIGIL ACCOUNT</p>
-      <h1>{{ account ? `Welcome, ${account.username}` : mode === 'register' ? 'Make your account.' : mode === 'recover' ? 'Reset your password.' : 'Sign in to Vigil.' }}</h1>
-      <p class="intro" v-if="!account">Use a username and password. Vigil does not ask for your email.</p>
+      <p class="eyebrow">Vigil account</p>
+      <h1>{{ account ? `Welcome, ${account.username}` : mode === 'register' ? 'Create your account' : mode === 'recover' ? 'Reset your password.' : 'Welcome back' }}</h1>
+      <p class="intro" v-if="!account">Use your Vigil username and password. No email needed.</p>
 
       <form v-if="!account" @submit.prevent="submitAuth">
         <label>Username<input v-model="username" autocomplete="username" minlength="3" maxlength="32" required /></label>
@@ -184,8 +184,9 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
 
       <div v-else class="account-panel">
         <div class="plan-row"><span>Current plan</span><strong>{{ account.plan === 'plus' ? 'Vigil Plus · $4.99/month' : 'Free' }}</strong></div>
-        <p class="intro">Sign in with this username and password inside the updated Vigil extension. Internet access is required. Free includes five active sites, one session at a time, and Vigil Mode music. Plus adds up to five concurrent sessions, more sites within browser limits, and random playback from all three tracks.</p>
-        <p class="hint">If renewal fails, Plus ends. Vigil keeps your five most-triggered sites from the last 30 days active and saves the rest as inactive.</p>
+        <p class="intro">Use the same login in the Vigil extension. Keep your browser online during focus sessions.</p>
+        <p v-if="account.plan !== 'plus'" class="hint">Free includes five sites and one session. Plus adds recurring schedules, more sites and up to five sessions at once.</p>
+        <p v-else class="hint">If renewal fails, your five most frequently blocked sites from the last 30 days stay active. The rest remain saved.</p>
         <button v-if="account.plan !== 'plus'" class="action-button" type="button" :disabled="busy" @click="showUpgradeFeedback = true">Subscribe to Plus — $4.99/month</button>
         <button v-else class="action-button" type="button" :disabled="busy" @click="openPortal">Manage subscription</button>
         <form v-if="account.plan !== 'plus' && showUpgradeFeedback" class="upgrade-feedback" @submit.prevent="beginCheckout">
@@ -268,8 +269,16 @@ input{width:100%;min-height:46px;padding:11px 13px;border:1px solid #4a4351;bord
 </style>
 
 <style scoped>
-.account-page{background:radial-gradient(ellipse at 25% 0,#45294577,transparent 55%),radial-gradient(ellipse at 95% 85%,#37296766,transparent 50%),#100f18}
-.account-card{border-color:#554459;background:linear-gradient(150deg,#241e2e,#16151fee 65%);box-shadow:0 32px 95px #09041288,inset 0 1px #ffffff12}
-.account-card h1{font:italic 400 clamp(34px,5vw,48px)/1.08 Georgia,serif;letter-spacing:-.045em;color:#ffe4f6;overflow-wrap:anywhere}
-.account-card .plan-row{padding:16px;border:1px solid #5b4565;border-radius:14px;background:#37264488;color:#efcbea}
+.account-page{background:#0b0d1b url('/dusk.svg') center top/cover fixed no-repeat;padding:0 6vw 10vh}
+.account-header{max-width:1180px;height:90px;border-bottom:1px solid #ffffff24}
+.account-brand{font-size:23px;letter-spacing:-.04em}
+.back-link{color:white;font-size:14px}
+.account-card{margin:7vh auto 0 max(0px,calc((100% - 1180px)/2));background:#101322eb;border:1px solid #ffffff2b;box-shadow:0 24px 70px #08091855;border-radius:22px}
+.account-card h1{font:400 clamp(36px,4vw,48px)/1.1 Georgia,serif;letter-spacing:-.04em;color:#fffbf6;overflow-wrap:anywhere}
+.account-card .eyebrow{color:#ffbfa9;text-transform:uppercase}
+.account-card input{background:#090c19;border-color:#404256;font-size:16px}
+.account-card .action-button{background:#ffcbad;color:#23171c;font-size:15px}
+.account-card .plan-row{padding:16px;border:1px solid #674955;border-radius:14px;background:#37264488;color:#ffd2be}
+.intro,.hint,.fine-print{color:#c6c6d3}
+@media(max-width:750px){.account-page{background-position:72% top}.account-card{margin:15vh auto 0;padding:26px 22px}.account-header{height:70px}}
 </style>
