@@ -1,0 +1,33 @@
+- main [ref=f1e3]:
+  - generic [ref=f1e4]:
+    - link "VIGIL" [ref=f1e5] [cursor=pointer]:
+      - /url: /
+    - link "Back to Vigil" [ref=f1e6] [cursor=pointer]:
+      - /url: /
+  - generic [ref=f1e7]:
+    - paragraph [ref=f1e8]: YOUR VIGIL ACCOUNT
+    - heading "Welcome, preview" [level=1] [ref=f1e9]
+    - generic [ref=f1e10]:
+      - generic [ref=f1e11]:
+        - generic [ref=f1e12]: Current plan
+        - strong [ref=f1e13]: Free
+      - paragraph [ref=f1e14]: Sign in with this username and password inside the updated Vigil extension. Internet access is required. Free includes five active sites, one session at a time, and Vigil Mode music. Plus adds up to five concurrent sessions, more sites within browser limits, and random playback from all three tracks.
+      - paragraph [ref=f1e15]: If renewal fails, Plus ends. Vigil keeps your five most-triggered sites from the last 30 days active and saves the rest as inactive.
+      - button "Subscribe to Plus — $4.99/month" [active] [ref=f1e16] [cursor=pointer]
+      - generic [ref=f1e21]:
+        - heading "Before you upgrade" [level=2] [ref=f1e22]
+        - generic [ref=f1e23]: Why are you choosing Vigil Plus?
+        - textbox "Why are you choosing Vigil Plus?" [ref=f1e24]:
+          - /placeholder: What made you decide to upgrade?
+        - generic [ref=f1e25]:
+          - text: What feature would you like us to add?
+          - generic [ref=f1e26]: Optional
+        - textbox "What feature would you like us to add? Optional" [ref=f1e27]:
+          - /placeholder: Tell us what would make Vigil more useful.
+        - paragraph [ref=f1e28]: We save your answers with your account before opening Stripe Checkout.
+        - button "Continue to payment — $4.99/month" [ref=f1e29] [cursor=pointer]
+        - button "Back" [ref=f1e30] [cursor=pointer]
+      - group [ref=f1e17]:
+        - generic "Change password" [ref=f1e18] [cursor=pointer]
+      - button "Sign out" [ref=f1e19] [cursor=pointer]
+    - paragraph [ref=f1e20]: By subscribing, you agree to recurring monthly billing. You can cancel from your billing page. Eligible refund requests return 30% of the charge within 24 hours and cancel Plus immediately. Statutory consumer rights still apply.

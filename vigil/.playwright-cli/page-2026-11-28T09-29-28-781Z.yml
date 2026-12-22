@@ -1,0 +1,133 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "Vigil home" [ref=e5] [cursor=pointer]:
+      - /url: "#top"
+      - generic [ref=e6]: VIGIL
+    - navigation "Main navigation" [ref=e7]:
+      - link "How it works" [ref=e8] [cursor=pointer]:
+        - /url: "#how"
+      - link "Your privacy" [ref=e9] [cursor=pointer]:
+        - /url: "#privacy"
+      - link "Pricing" [ref=e10] [cursor=pointer]:
+        - /url: "#pricing"
+      - link "Install" [ref=e11] [cursor=pointer]:
+        - /url: "#install"
+    - link "Sign in" [ref=e12] [cursor=pointer]:
+      - /url: /account
+      - text: Sign in
+      - generic [aria-hidden] [ref=e13]: ↗
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - paragraph [ref=e17]: A quieter way to focus
+        - heading [level=1] [ref=e19]:
+          - text: Make room for the work
+          - emphasis [ref=e20]: you came to do.
+        - paragraph [ref=e21]: Choose the sites that pull you away. Start a focus session. Vigil blocks those sites while your focus timer runs.
+        - generic [ref=e22]:
+          - link "Get the extension" [ref=e23] [cursor=pointer]:
+            - /url: "#install"
+            - text: Get the extension
+            - generic [aria-hidden] [ref=e24]: ↗
+          - link "See how it works" [ref=e25] [cursor=pointer]:
+            - /url: "#how"
+            - text: See how it works ↓
+        - generic [ref=e26]:
+          - generic [ref=e27]: ✦
+          - generic [ref=e28]: For Chrome and Brave
+          - generic [ref=e30]: Runs on your computer
+      - generic [ref=e31]:
+        - generic [ref=e32]:
+          - generic [ref=e33]: VIGIL / 001
+          - generic [ref=e34]: PAUSE THE PULL
+        - generic "Vigil promotional film" [ref=e35]: Your browser does not support embedded video.
+        - generic [ref=e36]: A short film for a longer attention span
+    - generic [ref=e39]:
+      - generic [ref=e40]:
+        - generic [ref=e41]: "01"
+        - generic [ref=e43]: THE PRACTICE
+      - generic [ref=e44]:
+        - heading "Not another willpower test. Block distractions for the time you choose." [level=2] [ref=e45]: Not another willpower test.Block distractions for the time you choose.
+        - paragraph [ref=e46]: Choose the sites and end time before you start. Once the timer starts, Vigil gives you a pause page and a way back to your task. After repeated visits, you can choose a separate paid site unlock.
+    - generic [ref=e48]:
+      - article [ref=e49]:
+        - text: 01 / CHOOSE
+        - heading "Name the detours." [level=3] [ref=e54]
+        - paragraph [ref=e55]: Add a few websites you want to pause during focus time. Vigil asks for access only to the sites you add.
+      - article [ref=e56]:
+        - text: 02 / BEGIN
+        - generic [ref=e58]: "25"
+        - heading "Set your own pace." [level=3] [ref=e59]
+        - paragraph [ref=e60]: Choose a preset or set a custom duration in minutes, hours, or days. Add a short task label if it helps you remember what you came to do.
+      - article [ref=e61]:
+        - text: 03 / DECIDE
+        - generic [aria-hidden] [ref=e62]:
+          - generic [ref=e63]: ↗
+          - generic [ref=e64]: ↙
+        - heading "Choose the next move." [level=3] [ref=e65]
+        - paragraph [ref=e66]: When you try to open a blocked site, see the time left, play optional music, and return to your task.
+    - generic [ref=e67]:
+      - generic [ref=e72]:
+        - paragraph [ref=e73]: PRIVATE BY DEFAULT
+        - heading [level=2] [ref=e74]:
+          - text: Your focus belongs
+          - emphasis [ref=e75]: to you.
+        - paragraph [ref=e76]: Vigil checks your account and subscription online and loads music from private storage. Your selected sites, focus goal, and recent trigger counts stay in your browser.
+      - list [ref=e77]:
+        - listitem [ref=e78]:
+          - generic [ref=e79]: "01"
+          - generic [ref=e80]: Only the sites you choose
+        - listitem [ref=e81]:
+          - generic [ref=e82]: "02"
+          - generic [ref=e83]: Account and internet required for both plans
+        - listitem [ref=e84]:
+          - generic [ref=e85]: "03"
+          - generic [ref=e86]: Manage your site list between sessions
+    - generic [ref=e88]:
+      - generic [ref=e89]:
+        - generic [ref=e90]:
+          - paragraph [ref=e91]: SIMPLE PLANS
+          - heading [level=2] [ref=e92]:
+            - text: Start free.
+            - emphasis [ref=e93]: Go further with Plus.
+        - paragraph [ref=e94]: Both plans include timed blocking with optional paid site unlocks. A site unlock costs $3 on visits 2–5 and $1.40 from visit 6. It releases that site from current sessions and leaves other sites blocked. Internet access is required. Music plays on the pause page when enabled.
+      - generic [ref=e95]:
+        - article [ref=e96]:
+          - generic [ref=e97]: FREE
+          - heading "$0" [level=3] [ref=e99]
+          - paragraph [ref=e100]: Five active sites, one focus session at a time, and the Vigil Mode music track. Create an account and sign in inside the extension.
+          - link "Download Vigil" [ref=e101] [cursor=pointer]:
+            - /url: "#install"
+        - article [ref=e102]:
+          - generic [ref=e103]: VIGIL PLUS
+          - heading "$4.99 / month" [level=3] [ref=e105]
+          - paragraph [ref=e106]: Up to five concurrent sessions, each with its own sites and timer. Block more sites within browser limits. Each pause randomly plays one of three tracks. Failed renewal removes Plus access; your five most-triggered sites from the last 30 days remain active.
+          - link "Start Plus" [ref=e107] [cursor=pointer]:
+            - /url: /account
+    - generic [ref=e109]:
+      - generic [ref=e110]:
+        - generic [ref=e111]:
+          - paragraph [ref=e112]: A FIRST RELEASE, READY TO TRY
+          - heading [level=2] [ref=e113]:
+            - text: Bring a little
+            - emphasis [ref=e114]: quiet with you.
+        - paragraph [ref=e115]: Install Vigil in Chrome or Brave. Install it in your desktop browser, choose a site, and try one focus session.
+      - article [ref=e117]:
+        - generic [ref=e118]:
+          - generic [ref=e119]: Chrome Web Store
+          - generic [aria-hidden] [ref=e120]: ↗
+        - heading "Chrome + Brave" [level=3] [ref=e121]
+        - paragraph [ref=e122]: Install Vigil from the Chrome Web Store in Chrome or Brave.
+        - link "Open Chrome Web Store" [ref=e123] [cursor=pointer]:
+          - /url: https://chromewebstore.google.com/detail/vigil-%E2%80%94-focus-with-intent/ecaidjhmimmhbapjndogjoagdcnioido
+        - generic [ref=e124]:
+          - generic [ref=e125]: QUICK INSTALL
+          - code [ref=e126]: Choose Add to Chrome or Add to Brave on the store page.
+  - contentinfo [ref=e127]:
+    - link "VIGIL" [ref=e128] [cursor=pointer]:
+      - /url: "#top"
+    - paragraph [ref=e130]: A calmer pause, made for the work that matters to you.
+    - link "Back to top ↑" [ref=e131] [cursor=pointer]:
+      - /url: "#top"
+    - link "Privacy policy" [ref=e132] [cursor=pointer]:
+      - /url: /privacy.html

@@ -1,0 +1,50 @@
+- generic [active] [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Extensions" [level=1] [ref=e9]
+      - generic [ref=e12]:
+        - button [aria-hidden] [ref=e13] [cursor=pointer]
+        - generic [ref=e14]:
+          - generic [aria-hidden] [ref=e15]: Search extensions
+          - searchbox "Search extensions" [ref=e16]
+      - generic [ref=e19]:
+        - generic [ref=e20]: Developer mode
+        - generic "Developer mode" [ref=e21]:
+          - switch [ref=e24] [cursor=pointer]
+  - generic [ref=e26]:
+    - navigation [ref=e28]:
+      - menu [ref=e29]:
+        - generic:
+          - menuitem "My extensions" [ref=e30] [cursor=pointer]
+          - menuitem "Keyboard shortcuts" [ref=e31] [cursor=pointer]
+      - generic [ref=e33]:
+        - text: Discover more extensions and themes on the
+        - link "Web Store" [ref=e34] [cursor=pointer]:
+          - /url: https://chromewebstore.google.com/category/extensions?utm_source=ext_sidebar&hl=en-GB
+    - main [ref=e35]:
+      - generic [ref=e38]:
+        - generic [ref=e40]:
+          - text: Find extensions and themes in the
+          - link "Web Store" [ref=e41] [cursor=pointer]:
+            - /url: https://chrome.google.com/webstore/category/extensions
+        - generic [ref=e42]:
+          - heading "All extensions Pin new extensions to toolbar" [level=2] [ref=e43]:
+            - generic [ref=e44]:
+              - generic [ref=e45]: All extensions
+              - generic [ref=e46]:
+                - generic [ref=e47]: Pin new extensions to toolbar
+                - generic "Pin new extensions to toolbar" [ref=e48]:
+                  - switch [checked] [ref=e51] [cursor=pointer]
+          - generic [ref=e55]:
+            - generic [ref=e56]:
+              - img "Unpacked extension" [ref=e60]
+              - generic [ref=e62]:
+                - heading "Vigil — Focus with intention" [level=3] [ref=e65]
+                - generic [ref=e66]: Pause websites during focus time. Sign in online for five Free sites or Plus access and random music.
+            - generic [ref=e67]:
+              - generic [ref=e68]:
+                - button "Details" [ref=e71] [cursor=pointer]
+                - button "Remove" [ref=e75] [cursor=pointer]
+              - button "Reload" [ref=e77] [cursor=pointer]
+              - generic "On, extension enabled" [ref=e78]:
+                - switch [checked] [ref=e81] [cursor=pointer]
