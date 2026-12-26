@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Vigil — Focus with intention",
-  "version": "1.0.0",
-  "description": "Pause websites during focus time. Sign in online for five Free sites or Plus access and random music.",
+  "version": "1.1.0",
+  "description": "Pause websites during focus time. Try three sites for seven days without a card. Plus costs $4.99/month after the trial.",
   "permissions": ["storage", "alarms", "declarativeNetRequest"],
   "host_permissions": ["https://vigil.pendia-community.workers.dev/*"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],

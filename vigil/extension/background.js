@@ -61,7 +61,7 @@ async function refreshOnline() {
 	const { accessToken } = await api.storage.local.get("accessToken");
 	try {
 		if (!accessToken) throw new Error("Sign in to use Vigil.");
-		const response = await serviceRequest("/api/extension/status");
+		const response = await serviceRequest("/api/extension/status?trialSupport=1");
 		const status = await response.json();
 		await api.storage.local.set({ accountStatus: { ...status, online: true, verifiedAt: Date.now(), error: "" } });
 	} catch (error) {
@@ -81,6 +81,7 @@ async function clearOverrides() {
 async function requireOnline() {
 	await refreshOnline();
 	const data = await getData();
+	if (data.expired) throw new Error("Trial ended. Subscribe to Plus to continue.");
 	if (!data.online) throw new Error(data.account.error || "Sign in and connect to the internet to use Vigil.");
 	return data;
 }
@@ -130,11 +131,13 @@ async function getData() {
 	const data = await api.storage.local.get({ domains: [], session: null, stats: { sessions: 0, pauses: 0, overrides: 0 }, accountStatus: {}, triggers: {}, sessions: null, unlockReleases: [] });
 	const domains = Array.isArray(data.domains) ? data.domains : [];
 	const account = data.accountStatus;
-	const online = account.online && Date.now() - account.verifiedAt < ONLINE_WINDOW_MS;
+	const verified = account.online && Date.now() - account.verifiedAt < ONLINE_WINDOW_MS;
+	const expired = verified && (account.plan === "expired" || (account.plan === "trial" ? !(account.trialEndsAt > Date.now()) : !(account.plan === "plus" && account.paidUntil > Date.now())));
+	const online = verified && !expired;
 	const plus = online && account.plan === "plus" && Number(account.paidUntil) > Date.now();
-	const activeDomains = plus ? domains : rankedSites(domains, data.triggers).slice(0, 5);
+	const activeDomains = plus ? domains : rankedSites(domains, data.triggers).slice(0, 3);
 	const sessions = (Array.isArray(data.sessions) ? data.sessions : data.session ? [{ ...data.session, id: "legacy", domains: [...domains] }] : []).filter(session => session.endsAt > Date.now());
-	return { domains, activeDomains, sessions, releases: data.unlockReleases, session: sessions[0] || null, stats: data.stats, account, online, plus };
+	return { domains, activeDomains, sessions, releases: data.unlockReleases, session: sessions[0] || null, stats: data.stats, account, expired, online, plus };
 }
 
 async function syncBlockingRules() {
@@ -203,7 +206,7 @@ async function getState(target = "") {
 		cutoff.setHours(0,0,0,0);
 		progress = {...book, history:data.plus ? book.history : book.history.filter(r=>r.end>=cutoff.getTime()), heat:data.plus ? book.heat : {}};
 	}
-	return { progress, domains: data.domains, activeDomains: data.online ? data.activeDomains : [], sessions: data.sessions, session, stats: data.stats, online: Boolean(data.online), plan: data.plus ? "plus" : "free", username: data.account.username || "", connectionError: data.account.error || "", music: Boolean(data.account.music), addError };
+	return { progress, domains: data.domains, activeDomains: data.online ? data.activeDomains : [], sessions: data.sessions, session, stats: data.stats, online: Boolean(data.online), trialEndsAt:data.account.trialEndsAt, plan: data.plus ? "plus" : data.expired ? "expired" : "trial", username: data.account.username || "", connectionError: data.account.error || "", music: Boolean(data.account.music), addError };
 }
 
 async function completePendingSites() {
@@ -227,7 +230,7 @@ async function addDomain(value) {
 	if (!permission) throw new Error("Allow Vigil to access this site, then add it again.");
 	const data = await getData();
 	if (data.domains.includes(domain)) return getState();
-	if (!data.plus && data.domains.length >= 5) throw new Error("Free includes five sites. Remove a saved site or subscribe to Plus.");
+	if (!data.plus && data.domains.length >= 3) throw new Error("Trial includes three sites. Remove a saved site or subscribe to Plus.");
 	const ruleLimit = Math.min(api.declarativeNetRequest.MAX_NUMBER_OF_REGEX_RULES || 1000, api.declarativeNetRequest.MAX_NUMBER_OF_DYNAMIC_RULES || 5000);
 	if (data.domains.length >= ruleLimit) throw new Error("You have reached this browser’s blocking rule limit.");
 	const domains = [...data.domains, domain];
@@ -283,8 +286,9 @@ async function startSession(minutes, taskLabel, selectedDomains, details = {}, s
 	const data = await requireOnline();
 	if (scheduled && !data.plus) throw new Error("Plus required.");
 	if (!data.domains.length) throw new Error("Add at least one site before starting a focus session.");
-	if (data.sessions.length >= (data.plus ? 5 : 1)) throw new Error(data.plus ? "Plus allows five concurrent sessions." : "Free allows one active session. Plus allows five.");
+	if (data.sessions.length >= (data.plus ? 5 : 1)) throw new Error(data.plus ? "Plus allows five concurrent sessions." : "Trial allows one active session. Plus allows five.");
 	const duration = Number(minutes);
+	if (!data.plus && duration > 60) throw new Error("Trial sessions last up to 60 minutes.");
 	if (!Number.isFinite(duration) || duration < 1 || duration > 525600) throw new Error("Choose a duration between one minute and 365 days.");
 	if (selectedDomains !== undefined && !Array.isArray(selectedDomains)) throw new Error("Choose a valid site list.");
 	const domains = [...new Set(selectedDomains === undefined ? data.activeDomains : selectedDomains)];
@@ -293,6 +297,7 @@ async function startSession(minutes, taskLabel, selectedDomains, details = {}, s
 	for (const domain of domains) {
 		if (!await api.permissions.contains({origins:domainPatterns(domain)})) throw new Error("Restore site access for " + domain + " before starting.");
 	}
+	if (!data.plus && now + duration*60000 > data.account.trialEndsAt) throw new Error("Choose a shorter session that finishes before your trial ends.");
 	const session = {
 		...focusDetails(details,domains,data.sessions), owner:data.account.username,
 		id: crypto.randomUUID(),
@@ -415,6 +420,7 @@ async function handleMessage(message, sender) {
 			const data = await requireOnline();
 			const domain = data.activeDomains.find(domain => hostname === domain || hostname.endsWith("." + domain));
 			if (!domain) throw new Error("That site is not blocked.");
+			if (!data.plus) throw new Error("Paid site unlocks require Plus.");
 			const result = await unlockAction("checkout", {domain});
 			const { unlockOrders = [] } = await api.storage.local.get("unlockOrders");
 			await api.storage.local.set({unlockOrders: [...new Set([...unlockOrders, result.orderId])]});
@@ -430,7 +436,7 @@ async function handleMessage(message, sender) {
 			if (!sessions.length) return {ok: false};
 			const attemptId = sender.documentId || message.attemptId;
 			if (!attemptId) throw new Error("Could not identify this visit.");
-			const offer = await unlockAction("attempt", {domain, attemptId, sessions: sessions.map(session => ({id: session.id, endsAt: session.endsAt}))});
+			const offer = !data.plus ? {ok:true} : await unlockAction("attempt", {domain, attemptId, sessions: sessions.map(session => ({id: session.id, endsAt: session.endsAt}))});
 			const marker = "pauseSeen:" + (sender.tab?.id || "") + ":" + domain;
 			const seen = (await api.storage.session.get(marker))[marker];
 			if (seen === attemptId) return offer;
@@ -557,8 +563,9 @@ async function editPreset(data, m) {
 		const name = String(m.name || "").trim().slice(0,40);
 		if (!name || !m.domains?.length || m.domains.some(d=>!data.activeDomains.includes(d)))
 			throw new Error("Name your preset and select active sites.");
+		if (!data.plus && m.minutes > 60) throw new Error("Trial presets allow up to 60 minutes.");
 		if (!Number.isInteger(m.minutes) || m.minutes<1 || m.minutes>525600) throw new Error("Choose whole minutes up to 365 days.");
-		if (!data.plus && (book.presets.length || m.time)) throw new Error("Free includes one preset. Recurring sessions require Plus.");
+		if (!data.plus && (book.presets.length || m.time)) throw new Error("Trial includes one preset. Recurring sessions require Plus.");
 		if (m.time && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(m.time) || !m.days?.length)) throw new Error("Choose days and a start time.");
 		book.presets.push({id:crypto.randomUUID(), name, minutes:m.minutes, domains:m.domains,
 			taskLabel:m.taskLabel, ...focusDetails(m,m.domains,[]), time:m.time, days:m.days});

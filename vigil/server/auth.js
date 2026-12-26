@@ -104,7 +104,7 @@ export async function authenticatedAccount(request, env) {
 	const tokenHash = await digest(token);
 	const now = Date.now();
 	const result = await env.DB.prepare(
-		`SELECT a.id, a.username, a.subscription_status, a.subscription_period_end, a.stripe_customer_id, a.stripe_subscription_id, a.billing_checked_at
+		`SELECT a.id, a.username, a.created_at, a.subscription_status, a.subscription_period_end, a.stripe_customer_id, a.stripe_subscription_id, a.billing_checked_at
 		 FROM sessions s JOIN accounts a ON a.id = s.account_id
 		 WHERE s.token_hash = ? AND s.account_id = ? AND s.expires_at > ?`
 	).bind(tokenHash, claims.sub, now).first();
@@ -153,9 +153,11 @@ async function bodyJson(request) {
 	try { return await request.json(); } catch { return null; }
 }
 
-function accountResponse(account) {
+export function accountResponse(account) {
 	const active = account.subscription_status === "active" && Number(account.subscription_period_end || 0) > Date.now();
-	return { id: account.id, username: account.username, plan: active ? "plus" : "free", subscriptionStatus: account.subscription_status };
+	const trialEndsAt = Number(account.created_at) + 7 * 86400000;
+	const plan = active ? "plus" : trialEndsAt > Date.now() ? "trial" : "expired";
+	return { id: account.id, username: account.username, plan, trialEndsAt, subscriptionStatus: account.subscription_status };
 }
 
 export async function handleAuth(request, env, pathname) {
@@ -196,7 +198,7 @@ export async function handleAuth(request, env, pathname) {
 			return json({ error: "We couldn’t create your account right now. Please try again." }, 500);
 		}
 		const token = await newSession(env, id);
-		return json({ account: { id, username, plan: "free" }, recoveryCode }, 201, { "set-cookie": sessionCookie(token) });
+		return json({ account: accountResponse({id, username, created_at: now}), recoveryCode }, 201, { "set-cookie": sessionCookie(token) });
 	}
 
 	if (pathname === "/api/auth/login" && request.method === "POST") {
@@ -204,7 +206,7 @@ export async function handleAuth(request, env, pathname) {
 		const username = String(body?.username || "").trim();
 		const ipKey = await digest(`login:${request.headers.get("cf-connecting-ip") || "unknown"}:${username.toLowerCase()}`);
 		if (!await rateLimit(env.DB, ipKey, 12, 15 * 60 * 1000)) return json({ error: "Too many sign-in attempts. Try again in 15 minutes." }, 429);
-		const account = await env.DB.prepare("SELECT id, username, password_salt, password_hash, subscription_status, subscription_period_end FROM accounts WHERE username = ? COLLATE NOCASE")
+		const account = await env.DB.prepare("SELECT id, username, created_at, password_salt, password_hash, subscription_status, subscription_period_end FROM accounts WHERE username = ? COLLATE NOCASE")
 			.bind(username).first();
 		const candidate = account ? await passwordHash(String(body?.password || ""), account.password_salt) : await passwordHash(String(body?.password || "invalid"), randomToken(16));
 		if (!account || !constantTimeEqual(candidate, account.password_hash)) return json({ error: "Username or password is incorrect." }, 401);

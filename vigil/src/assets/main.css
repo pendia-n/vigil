@@ -82,3 +82,4 @@ footer{border-top:var(--rule)}
  footer .brand{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.more{display:flex;flex-wrap:wrap;gap:14px 36px;padding:24px 0;border-top:var(--rule);color:var(--peach)}.more a:hover{text-decoration:underline}

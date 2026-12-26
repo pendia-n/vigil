@@ -29,17 +29,24 @@ function formatTime(seconds) {
 
 function render() {
 	const online = Boolean(currentState.online);
+	const expired = currentState.plan === "expired";
+	const plusPlan = currentState.plan === "plus";
+	for (const opt of $("#duration").options) opt.disabled = !plusPlan && Number(opt.value)>60;
+	if (online && !plusPlan && Number($("#duration").value)>60) $("#duration").value="60";
+	$("#session-actions").hidden = expired;
+	$("#timer").hidden = expired;
 	renderStudio();
 	$("#connection").textContent = online
-		? currentState.username + " · " + (currentState.plan === "plus" ? "Plus" : "Free") + " · Connected"
-		: currentState.connectionError || "Sign in and connect to use Vigil.";
-	$("#login-form").hidden = online;
+		? currentState.username + " · " + (currentState.plan === "plus" ? "Plus" : "Trial") + " · Connected"
+		: expired ? "Trial ended · Subscribe to Plus to continue" : currentState.connectionError || "Sign in and connect to use Vigil.";
+	$("#login-form").hidden = online || expired;
 	$("#logout").hidden = !currentState.username;
 	$("#domain").disabled = !online;
 	$("#site-form button").disabled = !online;
 	$("#plan-note").textContent = currentState.plan === "plus"
 		? "Plus blocks all saved sites, within browser limits. Music is selected randomly."
-		: "Free blocks five sites. After downgrade, the five most-triggered sites in the last 30 days stay active. Others stay saved.";
+		: "Seven days without a card · 3 sites · 1 session at a time · 60 minutes maximum. Plus required afterwards.";
+	if (online && !plusPlan) $("#plan-note").textContent += " Ends " + new Date(currentState.trialEndsAt).toLocaleString();
 	const active = currentState.session && currentState.session.endsAt > Date.now();
 	const left = active && currentState.sessions?.length >= (currentState.plan === "plus" ? 5 : 1) ? Math.ceil((currentState.session.endsAt - Date.now()) / 1000) : selectedMinutes() * 60;
 	$("#timer").textContent = formatTime(left);
@@ -49,11 +56,15 @@ function render() {
 	$("#task-copy").textContent = active
 		? (currentState.session.taskLabel || "Your chosen sites are paused for this session.")
 		: "Choose a few sites, then start a session.";
+	if (expired) {
+		$("#session-state").textContent="TRIAL ENDED";
+		$("#task-copy").textContent="Open your account to subscribe. Your saved sites stay on this device.";
+	}
 	const sessions = currentState.sessions || [];
 	const atLimit = sessions.length >= (currentState.plan === "plus" ? 5 : 1);
 	$("#session-actions").classList.toggle("hidden", atLimit);
 	$("#locked-note").hidden = !active;
-	$("#locked-note").textContent = "Active commitments stay locked. Separate paid site unlocks are offered after repeated visits. " + (currentState.plan === "plus" ? sessions.length + " / 5 sessions active." : "Free allows one active session.");
+	$("#locked-note").textContent = "Active commitments stay locked. " + (currentState.plan === "plus" ? sessions.length + " / 5 sessions active." : "Trial allows one active session.");
 	$("#logout").disabled = Boolean(active);
 	$("#clear-data").disabled = Boolean(active);
 	$("#active-sessions").replaceChildren();
@@ -147,7 +158,8 @@ $("#start").addEventListener("click", async () => {
 	try {
 		const minutes = selectedMinutes();
 		if (!Number.isFinite(minutes) || minutes < 1 || minutes > 525600) throw new Error("Choose one minute to 365 days.");
-		if (!window.confirm("Block the selected sites for " + formatTime(minutes * 60) + "? A separate paid site unlock becomes available after repeated visits.")) return;
+		if (currentState.plan !== "plus" && minutes>60) throw new Error("Choose up to 60 minutes during your trial.");
+		if (!window.confirm("Block the selected sites for " + formatTime(minutes * 60) + (currentState.plan === "plus" ? "? Paid unlocks are optional." : "? The timer cannot be ended early in Vigil."))) return;
 		currentState = await send("start-session", {
 			minutes: selectedMinutes(),
 			domains: (currentState.activeDomains || []).filter(domain => selectedSites.has(domain)),

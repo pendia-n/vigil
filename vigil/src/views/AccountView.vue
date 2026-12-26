@@ -173,6 +173,7 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
       <h1>{{ account ? `Welcome, ${account.username}` : mode === 'register' ? 'Create your account' : mode === 'recover' ? 'Reset your password.' : 'Welcome back' }}</h1>
       <p class="intro" v-if="!account">Use your Vigil username and password. No email needed.</p>
 
+      <p v-if="!account && mode === 'register'" class="hint">Your seven-day trial begins at signup. No card or automatic charge. Plus is $4.99/month to continue afterwards.</p>
       <form v-if="!account" @submit.prevent="submitAuth">
         <label>Username<input v-model="username" autocomplete="username" minlength="3" maxlength="32" required /></label>
         <label v-if="mode === 'recover'">Recovery code<input v-model="resetCode" autocomplete="off" required /></label>
@@ -183,10 +184,10 @@ onUnmounted(() => { clearInterval(accountTimer); window.removeEventListener('foc
       </form>
 
       <div v-else class="account-panel">
-        <div class="plan-row"><span>Current plan</span><strong>{{ account.plan === 'plus' ? 'Vigil Plus · $4.99/month' : 'Free' }}</strong></div>
+        <div class="plan-row"><span>Current plan</span><strong>{{ account.plan === 'plus' ? 'Vigil Plus · $4.99/month' : account.plan === 'trial' ? 'Trial until ' + new Date(account.trialEndsAt).toLocaleString() : 'Trial ended' }}</strong></div>
         <p class="intro">Use the same login in the Vigil extension. Keep your browser online during focus sessions.</p>
-        <p v-if="account.plan !== 'plus'" class="hint">Free includes five sites and one session. Plus adds recurring schedules, more sites and up to five sessions at once.</p>
-        <p v-else class="hint">If renewal fails, your five most frequently blocked sites from the last 30 days stay active. The rest remain saved.</p>
+        <p v-if="account.plan !== 'plus'" class="hint">{{ account.plan === 'trial' ? 'Three sites, one session at a time, up to 60 minutes each. Subscribe to continue after your trial.' : 'Subscribe to resume blocking. Your saved sites stay on your device.' }}</p>
+        <p v-else class="hint">When Plus ends, blocking stops unless your original trial is still active.</p>
         <button v-if="account.plan !== 'plus'" class="action-button" type="button" :disabled="busy" @click="showUpgradeFeedback = true">Subscribe to Plus — $4.99/month</button>
         <button v-else class="action-button" type="button" :disabled="busy" @click="openPortal">Manage subscription</button>
         <form v-if="account.plan !== 'plus' && showUpgradeFeedback" class="upgrade-feedback" @submit.prevent="beginCheckout">

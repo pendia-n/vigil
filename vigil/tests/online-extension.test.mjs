@@ -29,7 +29,7 @@ function harness() {
 	let rules = [];
 	let sessionRules = [];
 	const events = () => ({ addListener() {} });
-	const h = { plan: "free", online: true, local, calls: 0 };
+	const h = { plan: "trial", online: true, local, calls: 0 };
 	const api = {
 		runtime: { id: "test-extension", getURL: path => "chrome-extension://test/" + path, onMessage: events(), onInstalled: events(), onStartup: events() },
 		storage: { local, session: storage() },
@@ -53,7 +53,7 @@ function harness() {
 		fetch: async () => {
 			h.calls++;
 			if (!h.online) throw new Error("Network unavailable");
-			return Response.json({ username: "tester", plan: h.plan, paidUntil: Date.now() + 86400000, music: true });
+			return Response.json({ username: "tester", plan: h.plan, trialEndsAt: Date.now()+86400000, paidUntil: Date.now() + 86400000, music: true });
 		}
 	});
 	vm.runInContext(background, h.context);
@@ -62,15 +62,15 @@ function harness() {
 	return h;
 }
 
-test("Free rejects a sixth site and creates only five blocking rules", async () => {
+test("Trial rejects a fourth site and creates only three rules", async () => {
 	const h = harness();
-	for (let i = 0; i < 5; i++) await h.run('addDomain("site' + i + '.com")');
-	await assert.rejects(h.run('addDomain("sixth.com")'), /Free includes five/);
+	for (let i = 0; i < 3; i++) await h.run('addDomain("site' + i + '.com")');
+	await assert.rejects(h.run('addDomain("fourth.com")'), /Trial includes three/);
 	await h.run('startSession(25, "Write proposal")');
-	assert.equal(h.rules().length, 5);
+	assert.equal(h.rules().length, 3);
 });
 
-test("Plus downgrade retains the five recently most-triggered sites without deleting others", async () => {
+test("Plus downgrade within trial retains the three recently most-triggered sites without deleting others", async () => {
 	const h = harness();
 	h.plan = "plus";
 	const now = Date.now();
@@ -86,12 +86,12 @@ test("Plus downgrade retains the five recently most-triggered sites without dele
 	};
 	await h.run('startSession(25, "Work")');
 	assert.equal(h.rules().length, 7);
-	h.plan = "free";
+	h.plan = "trial";
 	await h.run("refreshOnline()");
 	const state = await h.run("getState()");
-	assert.deepEqual(Array.from(state.activeDomains), ["c.com", "d.com", "f.com", "e.com", "g.com"]);
+	assert.deepEqual(Array.from(state.activeDomains), ["c.com", "d.com", "f.com"]);
 	assert.equal(state.domains.length, 7);
-	assert.equal(h.rules().length, 5);
+	assert.equal(h.rules().length, 3);
 	h.plan = "plus";
 	await h.run("refreshOnline()");
 	assert.equal(h.rules().length, 7);
@@ -130,7 +130,7 @@ function serviceFixture(plan = "free") {
 	const unsigned = encode({ alg: "HS256", typ: "JWT" }) + "." + encode({ iss: "vigil", aud: "vigil", sub: "account-test", exp: Math.floor(Date.now() / 1000) + 600 });
 	const token = unsigned + "." + createHmac("sha256", secret).update(unsigned).digest("base64url");
 	const tokenHash = createHash("sha256").update(token).digest("base64url");
-	const account = { id: "account-test", username: "tester", subscription_status: plan === "plus" ? "active" : "free", subscription_period_end: Date.now() + 86400000, billing_checked_at: Date.now() };
+	const account = { id: "account-test", username: "tester", created_at:Date.now(), subscription_status: plan === "plus" ? "active" : "free", subscription_period_end: Date.now() + 86400000, billing_checked_at: Date.now() };
 	const state = { account, keys: [], updates: [] };
 	const DB = {
 		prepare(sql) {
@@ -161,7 +161,7 @@ function serviceFixture(plan = "free") {
 	return { env, state, request };
 }
 
-test("Authenticated music is restricted to Vigil for Free and randomized from three R2 keys for Plus", async () => {
+test("Authenticated music is restricted to Vigil for trial and randomized from three R2 keys for Plus", async () => {
 	const fixture = serviceFixture();
 	for (let i = 0; i < 4; i++) {
 		const response = await handleExtension(fixture.request("music"), fixture.env, "/api/extension/music");
@@ -177,7 +177,7 @@ test("Authenticated music is restricted to Vigil for Free and randomized from th
 	assert.equal(response.status, 401);
 });
 
-test("Failed renewal webhook and later subscription events preserve Free access until payment recovers", async () => {
+test("Failed renewal webhook and later subscription events revoke Plus until payment recovers", async () => {
 	const fixture = serviceFixture("plus");
 	fixture.state.account.stripe_subscription_id = "sub_test";
 	const previousFetch = globalThis.fetch;
@@ -223,10 +223,10 @@ test("Plus supports five overlapping or distinct sessions and rejects a sixth", 
 
 test("Active commitments reject all early exits and survive restart reconciliation", async () => {
  const h = harness(); await h.run('addDomain("netflix.com")');
- await h.run('startSession(10080, "Week")');
+ await h.run('startSession(60, "Hour")');
  for (const expression of ['removeDomain("netflix.com")', 'clearLocalData()', 'startSession(1, "Replace")', 'handleMessage({type:"end-session"}, {})', 'handleMessage({type:"continue-site"}, {})']) await assert.rejects(h.run(expression));
  await h.run('reconcile()'); assert.equal(h.rules().length, 1);
- assert.equal(h.local.values.sessions[0].durationMinutes, 10080);
+ assert.equal(h.local.values.sessions[0].durationMinutes, 60);
  h.local.values.sessions[0].endsAt = Date.now() - 1;
  await h.run('expireSessionIfNeeded()'); assert.equal(h.rules().length, 0);
  await h.run('removeDomain("netflix.com")'); assert.equal(h.local.values.domains.length, 0);
@@ -321,7 +321,7 @@ test("Work links are safe and cannot conflict with overlapping sessions",async()
 	const result=await h.run('handleMessage({type:"return-work",target:"https://a.com"},{})');
 	assert.equal(result.destination,"https://b.com/write");
 });
-test("Reports archive once, hide private notes, and show seven days on Free",async()=>{
+test("Reports archive once, hide private notes, and show seven days on trial",async()=>{
 	const h=harness();h.local.values.domains=["a.com"];
 	await h.run('startSession(10,"",["a.com"],{note:"secret note"})');
 	await h.run('handleMessage({type:"pause-shown",target:"https://a.com",attemptId:"a"},{tab:{id:5}})');
@@ -348,4 +348,30 @@ test("Recurring presets require Plus, run once per local day and skip late start
 	await h.run('runSchedules(new Date(2026,0,5,9,0))');
 	await h.run('runSchedules(new Date(2026,0,5,9,1))');
 	assert.equal(h.local.values.sessions.length,1);
+});
+
+test("Seven-day cutoff uses creation time, denies unlocks and restores service with Plus",async()=>{
+ const {env,state,request}=serviceFixture();
+ const call=path=>handleExtension(request(path),env,"/api/extension/"+path.split("?")[0]);
+ const status=async()=> (await call("status?trialSupport=1")).json();
+ assert.equal((await status()).plan,"trial");
+ assert.equal((await status()).trialEndsAt,state.account.created_at+7*86400000);
+ for(const path of ["unlock/checkout","unlock/attempt"])assert.equal((await call(path)).status,403);
+ state.account.created_at=Date.now()-7*86400000;
+ assert.equal((await status()).plan,"expired");
+ assert.equal((await call("status")).status,403);
+ assert.equal((await call("music")).status,403);
+ state.account.subscription_status="active";
+ assert.equal((await status()).plan,"plus");
+ state.account.subscription_status="past_due";
+ assert.equal((await status()).plan,"expired");
+});
+test("Trial limits duration and concurrency and drops blocking at expiration",async()=>{
+ const h=harness();await h.run('addDomain("example.com")');
+ await assert.rejects(h.run('startSession(61,"Long")'),/60 minutes/);
+ await h.run('startSession(60,"Focus")');
+ await assert.rejects(h.run('startSession(1,"Extra")'),/one active/);
+ h.plan="expired";await h.run("refreshOnline()");
+ assert.equal(h.rules().length,0);
+ await assert.rejects(h.run('startSession(1,"Late")'),/Trial ended/);
 });
